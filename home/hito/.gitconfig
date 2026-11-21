@@ -1,0 +1,7 @@
+[user]
+	email = bikekirin@gmail.com
+	name = bikekirin
+[init]
+	defaultBranch = main
+[credential]
+	helper = store

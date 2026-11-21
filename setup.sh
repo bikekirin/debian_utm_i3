@@ -1,17 +1,30 @@
 #!/bin/sh
-# Debian 13 ARM64 + startx/i3 first-time setup helper.
+# Debian 13 ARM64 + startx/i3 first-time setup & recovery helper.
 set -eu
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WITH_WEZTERM=0
+RESTORE_ONLY=0
+SKIP_RESTORE=0
+USE_SYMLINK=1 # デフォルトで双方向シンボリックリンクを使用
+
 for arg in "$@"; do
     case "$arg" in
         --with-wezterm) WITH_WEZTERM=1 ;;
+        --restore-only|--restore) RESTORE_ONLY=1 ;;
+        --skip-restore) SKIP_RESTORE=1 ;;
+        --copy) USE_SYMLINK=0 ;;
+        --symlink) USE_SYMLINK=1 ;;
         -h|--help)
             cat <<'EOF'
-使い方: ./setup.sh [--with-wezterm]
+使い方: ./setup.sh [オプション]
 
 一般ユーザーで実行してください。Debian 13 ARM64向けです。
   --with-wezterm  FlatpakとFlathub版WezTermもインストールします。
+  --restore-only  パッケージのインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。
+  --copy          シンボリックリンクではなく実体コピーを行います（デフォルトはシンボリックリンク）。
+  --symlink       ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。
+  --skip-restore  設定ファイルのリンク・書き戻しをスキップします。
 EOF
             exit 0
             ;;
@@ -24,6 +37,107 @@ if [ "$(id -u)" -eq 0 ]; then
     exit 1
 fi
 
+BACKUP_DIR="$HOME/.config/debian-i3-setup/backups"
+mkdir -p "$BACKUP_DIR"
+
+backup_file() {
+    file=$1
+    if [ -e "$file" ] || [ -L "$file" ]; then
+        stamp=$(date '+%Y%m%d-%H%M%S')
+        rel_path="${file#$HOME/}"
+        safe_name=$(echo "$rel_path" | tr '/' '_')
+        cp -a "$file" "$BACKUP_DIR/${safe_name}.${stamp}.bak"
+        echo "  バックアップ: $file -> $BACKUP_DIR/${safe_name}.${stamp}.bak"
+    fi
+}
+
+find_dotfiles_dir() {
+    if [ -d "$SCRIPT_DIR/home/$USER" ]; then
+        echo "$SCRIPT_DIR/home/$USER"
+    elif [ -d "$SCRIPT_DIR/home/hito" ]; then
+        echo "$SCRIPT_DIR/home/hito"
+    elif [ -d "$SCRIPT_DIR/home" ] && [ -d "$SCRIPT_DIR/home/.config" ]; then
+        echo "$SCRIPT_DIR/home"
+    else
+        echo ""
+    fi
+}
+
+restore_dotfiles() {
+    src_dir=$(find_dotfiles_dir)
+    if [ -z "$src_dir" ] || [ ! -d "$src_dir" ]; then
+        echo "注意: 書き戻し対象の dotfiles ディレクトリが見つかりません。スキップします。"
+        return 0
+    fi
+
+    echo "=========================================="
+    if [ "$USE_SYMLINK" -eq 1 ]; then
+        echo "設定ファイルをシンボリックリンクで接続します (双方向同期)"
+    else
+        echo "設定ファイルをコピーします"
+    fi
+    echo "ソース (実体): $src_dir"
+    echo "ターゲット:     $HOME"
+    echo "=========================================="
+
+    find "$src_dir" -type f | sort | while IFS= read -r src_file; do
+        rel_path="${src_file#$src_dir/}"
+        target_file="$HOME/$rel_path"
+
+        # シンボリックリンクモード
+        if [ "$USE_SYMLINK" -eq 1 ]; then
+            # 既に正しいリンク先を指している場合はスキップ
+            if [ -L "$target_file" ] && [ "$(readlink -f "$target_file" 2>/dev/null)" = "$(readlink -f "$src_file" 2>/dev/null)" ]; then
+                echo "  既にリンク済み (スキップ): $rel_path"
+                continue
+            fi
+
+            # 既存の通常ファイルや別リンクがある場合はバックアップして削除
+            if [ -e "$target_file" ] || [ -L "$target_file" ]; then
+                backup_file "$target_file"
+                rm -rf "$target_file"
+            fi
+
+            mkdir -p "$(dirname "$target_file")"
+            ln -s "$src_file" "$target_file"
+            echo "  リンク作成: ~/$rel_path -> $src_file"
+
+        # コピーモード (--copy 指定時)
+        else
+            if [ -f "$target_file" ] && cmp -s "$src_file" "$target_file"; then
+                echo "  変更なし (スキップ): $rel_path"
+                continue
+            fi
+
+            backup_file "$target_file"
+            mkdir -p "$(dirname "$target_file")"
+            cp -a "$src_file" "$target_file"
+            echo "  コピー完了: $rel_path"
+
+            case "$rel_path" in
+                .xsession|.xinitrc|*.sh)
+                    chmod 755 "$target_file"
+                    ;;
+                *)
+                    chmod 644 "$target_file" 2>/dev/null || true
+                    ;;
+            esac
+        fi
+    done
+
+    echo "設定ファイルの反映が完了しました。"
+}
+
+# --restore-only が指定された場合はリンク/書き戻しのみ実行
+if [ "$RESTORE_ONLY" -eq 1 ]; then
+    restore_dotfiles
+    echo ""
+    echo "リカバリー処理が完了しました。"
+    echo "既存設定のバックアップ先: $BACKUP_DIR/"
+    exit 0
+fi
+
+# 環境チェック (OS & アーキテクチャ)
 if [ ! -r /etc/os-release ]; then
     echo "/etc/os-releaseを読めません。Debian 13上で実行してください。" >&2
     exit 1
@@ -44,18 +158,6 @@ fi
 
 sudo -v
 
-BACKUP_DIR="$HOME/.config/debian-i3-setup/backups"
-mkdir -p "$BACKUP_DIR"
-backup_file() {
-    file=$1
-    if [ -e "$file" ] || [ -L "$file" ]; then
-        stamp=$(date '+%Y%m%d-%H%M%S')
-        base=$(basename "$file")
-        cp -a "$file" "$BACKUP_DIR/${base}.${stamp}.bak"
-        echo "バックアップ: $file -> $BACKUP_DIR/${base}.${stamp}.bak"
-    fi
-}
-
 PACKAGES="xorg xinit i3 i3status dmenu xterm firefox-esr thunar neovim xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk"
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     PACKAGES="$PACKAGES flatpak"
@@ -67,22 +169,30 @@ sudo apt-get update
 # shellcheck disable=SC2086
 sudo apt-get install -y $PACKAGES
 
-# Debian Xsession is used so im-config can set up the input-method environment.
-backup_file "$HOME/.xinitrc"
-cat > "$HOME/.xinitrc" <<'EOF'
+# 設定ファイル (dotfiles) のリンク/書き戻し
+if [ "$SKIP_RESTORE" -eq 0 ]; then
+    restore_dotfiles
+fi
+
+# フォールバック: .xinitrc が存在しない場合のみ生成
+if [ ! -f "$HOME/.xinitrc" ] && [ ! -L "$HOME/.xinitrc" ]; then
+    cat > "$HOME/.xinitrc" <<'EOF'
 #!/bin/sh
 exec /etc/X11/Xsession
 EOF
-chmod 644 "$HOME/.xinitrc"
+    chmod 644 "$HOME/.xinitrc"
+fi
 
-backup_file "$HOME/.xsession"
-cat > "$HOME/.xsession" <<'EOF'
+# フォールバック: .xsession が存在しない場合のみ生成
+if [ ! -f "$HOME/.xsession" ] && [ ! -L "$HOME/.xsession" ]; then
+    cat > "$HOME/.xsession" <<'EOF'
 #!/bin/sh
 exec i3
 EOF
-chmod 755 "$HOME/.xsession"
+    chmod 755 "$HOME/.xsession"
+fi
 
-# Preserve user content while replacing only this script's managed block.
+# PATH設定 (.xsessionrc) の更新
 XSESSIONRC="$HOME/.xsessionrc"
 backup_file "$XSESSIONRC"
 TMP_FILE=$(mktemp)
@@ -97,6 +207,7 @@ EOF
 mv "$TMP_FILE" "$XSESSIONRC"
 chmod 644 "$XSESSIONRC"
 
+# UTM用 自然スクロールスクリプトの作成
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/natural-scroll.sh" <<'EOF'
 #!/bin/sh
@@ -110,25 +221,27 @@ done
 EOF
 chmod 755 "$HOME/.local/bin/natural-scroll.sh"
 
+# i3設定に自然スクロール自動起動を追加
 I3_CONFIG="$HOME/.config/i3/config"
 if [ -f "$I3_CONFIG" ]; then
-    backup_file "$I3_CONFIG"
-    TMP_FILE=$(mktemp)
-    sed '/^# >>> debian-i3-setup natural scrolling >>>$/,/^# <<< debian-i3-setup natural scrolling <<<$/{d;}' "$I3_CONFIG" > "$TMP_FILE"
-    cat >> "$TMP_FILE" <<'EOF'
+    if ! grep -q "natural-scroll.sh" "$I3_CONFIG"; then
+        backup_file "$I3_CONFIG"
+        TMP_FILE=$(mktemp)
+        sed '/^# >>> debian-i3-setup natural scrolling >>>$/,/^# <<< debian-i3-setup natural scrolling <<<$/{d;}' "$I3_CONFIG" > "$TMP_FILE"
+        cat >> "$TMP_FILE" <<'EOF'
 
 # >>> debian-i3-setup natural scrolling >>>
 exec --no-startup-id ~/.local/bin/natural-scroll.sh
 # <<< debian-i3-setup natural scrolling <<<
 EOF
-    mv "$TMP_FILE" "$I3_CONFIG"
-else
-    echo "i3設定ファイルがまだありません。初回i3起動後に再実行すると、自然スクロールの自動設定を追加します。"
+        mv "$TMP_FILE" "$I3_CONFIG"
+    fi
 fi
 
-# Let im-config select Fcitx5 for this user account.
+# im-config で Fcitx5 を有効化
 im-config -n fcitx5
 
+# WezTerm のインストール (指定時)
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     echo "Flathubをユーザー用に登録し、WezTermをインストールします..."
     flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -138,7 +251,7 @@ if [ "$WITH_WEZTERM" -eq 1 ]; then
 exec flatpak run org.wezfurlong.wezterm "$@"
 EOF
     chmod 755 "$HOME/.local/bin/wezterm"
-    if [ ! -e "$HOME/.wezterm.lua" ]; then
+    if [ ! -e "$HOME/.wezterm.lua" ] && [ ! -e "$HOME/.config/wezterm/wezterm.lua" ]; then
         cat > "$HOME/.wezterm.lua" <<'EOF'
 local wezterm = require 'wezterm'
 
@@ -153,19 +266,20 @@ fi
 
 cat <<'EOF'
 
-セットアップが完了しました。
+セットアップ & 双方向リンクが完了しました。
 
 次の手順:
   1. いったんログアウトし、startxでi3を起動し直してください。
   2. 初回起動でi3の設定作成画面が出たら画面の指示に従ってください。
-  3. Fcitx5の設定画面を開き、入力メソッドとしてMozcを追加してください:
+     （リポジトリから設定がリンクされている場合はそのまま反映されます）
+  3. Fcitx5の設定画面を開き、入力メソッドとしてMozcが設定されていることを確認してください:
        fcitx5-config-qt
-  4. 入力欄でCtrl+Spaceを押して日本語入力を確認します。
+  4. 入力欄でCtrl+Spaceまたは全角/半角キーを押して日本語入力を確認します。
 
 既存の設定ファイルのバックアップ先:
   ~/.config/debian-i3-setup/backups/
 
-自然スクロールの設定は、このスクリプトを実行したユーザーのUTM仮想デバイス名に合わせています。
+ホームディレクトリの設定ファイルを編集すると、リポジトリ内の実体（~/debian_utm_i3/home/）にも即座に反映されます。
 EOF
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     cat <<'EOF'
