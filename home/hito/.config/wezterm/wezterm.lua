@@ -14,8 +14,8 @@ config.macos_window_background_blur = 20
 config.window_decorations = "RESIZE"
 -- タブバーの表示
 config.show_tabs_in_tab_bar = true
--- タブが一つの時は非表示
-config.hide_tab_bar_if_only_one_tab = true
+-- タブが一つの時でもタブバーを表示する（ステータス・LEADER表示のため）
+config.hide_tab_bar_if_only_one_tab = false
 -- falseにするとタブバーの透過が効かなくなる
 -- config.use_fancy_tab_bar = false
 
@@ -34,7 +34,7 @@ config.window_background_gradient = {
 config.show_new_tab_button_in_tab_bar = false
 -- nightlyのみ使用可能
 -- タブの閉じるボタンを非表示
-config.show_close_tab_button_in_tabs = false
+-- config.show_close_tab_button_in_tabs = false
 
 -- タブ同士の境界線を非表示
 config.colors = {

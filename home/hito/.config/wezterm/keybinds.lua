@@ -1,13 +1,21 @@
 local wezterm = require("wezterm")
 local act = wezterm.action
 
--- Show which key table is active in the status area
+-- Show which key table or LEADER is active in the status area
 wezterm.on("update-right-status", function(window, pane)
+  local status = ""
+  if window:leader_is_active() then
+    status = "【LEADER】 "
+  end
   local name = window:active_key_table()
   if name then
-    name = "TABLE: " .. name
+    status = status .. "TABLE: " .. name .. " "
   end
-  window:set_right_status(name or "")
+  window:set_right_status(wezterm.format({
+    { Foreground = { Color = "#FF5555" } },
+    { Attribute = { Intensity = "Bold" } },
+    { Text = status },
+  }))
 end)
 
 return {
@@ -57,8 +65,10 @@ return {
     { key = "{", mods = "LEADER", action = act({ MoveTabRelative = -1 }) },
     -- Tab新規作成
     { key = "t", mods = "SUPER", action = act({ SpawnTab = "CurrentPaneDomain" }) },
+    { key = "t", mods = "SHIFT|CTRL", action = act({ SpawnTab = "CurrentPaneDomain" }) },
     -- Tabを閉じる
     { key = "w", mods = "SUPER", action = act({ CloseCurrentTab = { confirm = true } }) },
+    { key = "w", mods = "SHIFT|CTRL", action = act({ CloseCurrentTab = { confirm = true } }) },
     { key = "}", mods = "LEADER", action = act({ MoveTabRelative = 1 }) },
 
     -- 画面フルスクリーン切り替え
@@ -69,31 +79,53 @@ return {
     { key = "[", mods = "LEADER", action = act.ActivateCopyMode },
     -- コピー
     { key = "c", mods = "SUPER", action = act.CopyTo("Clipboard") },
+    { key = "c", mods = "SHIFT|CTRL", action = act.CopyTo("Clipboard") },
     -- 貼り付け
     { key = "v", mods = "SUPER", action = act.PasteFrom("Clipboard") },
+    { key = "v", mods = "SHIFT|CTRL", action = act.PasteFrom("Clipboard") },
 
-    -- Pane作成 leader + r or d
+    -- 画面内検索
+    { key = "f", mods = "SHIFT|CTRL", action = act.Search({ CaseSensitiveString = "" }) },
+    -- クイックセレクト (URLやハッシュの簡単選択)
+    { key = "Space", mods = "SHIFT|CTRL", action = act.QuickSelect },
+
+    -- Pane作成 (Leader + r/d または Ctrl押したままの Leader + Ctrl+r/d)
     { key = "d", mods = "LEADER", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+    { key = "d", mods = "LEADER|CTRL", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
     { key = "r", mods = "LEADER", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+    { key = "r", mods = "LEADER|CTRL", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+    -- 直接ショートカットでも分割可能に (Ctrl + Shift + \ または -)
+    { key = "\\", mods = "SHIFT|CTRL", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+    { key = "|", mods = "SHIFT|CTRL", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+    { key = "-", mods = "SHIFT|CTRL", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+    { key = "_", mods = "SHIFT|CTRL", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+
     -- Paneを閉じる leader + x
     { key = "x", mods = "LEADER", action = act({ CloseCurrentPane = { confirm = true } }) },
-    -- Pane移動 leader + hlkj
+    { key = "x", mods = "LEADER|CTRL", action = act({ CloseCurrentPane = { confirm = true } }) },
+    -- Pane移動 leader + hlkj (Ctrl押したままでも可能)
     { key = "h", mods = "LEADER", action = act.ActivatePaneDirection("Left") },
+    { key = "h", mods = "LEADER|CTRL", action = act.ActivatePaneDirection("Left") },
     { key = "l", mods = "LEADER", action = act.ActivatePaneDirection("Right") },
+    { key = "l", mods = "LEADER|CTRL", action = act.ActivatePaneDirection("Right") },
     { key = "k", mods = "LEADER", action = act.ActivatePaneDirection("Up") },
+    { key = "k", mods = "LEADER|CTRL", action = act.ActivatePaneDirection("Up") },
     { key = "j", mods = "LEADER", action = act.ActivatePaneDirection("Down") },
+    { key = "j", mods = "LEADER|CTRL", action = act.ActivatePaneDirection("Down") },
     -- Pane選択
     { key = "[", mods = "CTRL|SHIFT", action = act.PaneSelect },
     -- 選択中のPaneのみ表示
     { key = "z", mods = "LEADER", action = act.TogglePaneZoomState },
 
-    -- フォントサイズ切替
+    -- フォントサイズ切替 (JIS/USキーボード双方に対応)
     { key = "+", mods = "CTRL", action = act.IncreaseFontSize },
+    { key = "+", mods = "SHIFT|CTRL", action = act.IncreaseFontSize },
+    { key = "=", mods = "CTRL", action = act.IncreaseFontSize },
     { key = "-", mods = "CTRL", action = act.DecreaseFontSize },
     -- フォントサイズのリセット
     { key = "0", mods = "CTRL", action = act.ResetFontSize },
 
-    -- タブ切替 Cmd + 数字
+    -- タブ切替 Cmd + 数字 (i3でSuperが取られるため Alt + 数字 / Leader + 数字 も設定)
     { key = "1", mods = "SUPER", action = act.ActivateTab(0) },
     { key = "2", mods = "SUPER", action = act.ActivateTab(1) },
     { key = "3", mods = "SUPER", action = act.ActivateTab(2) },
@@ -103,6 +135,15 @@ return {
     { key = "7", mods = "SUPER", action = act.ActivateTab(6) },
     { key = "8", mods = "SUPER", action = act.ActivateTab(7) },
     { key = "9", mods = "SUPER", action = act.ActivateTab(-1) },
+    { key = "1", mods = "ALT", action = act.ActivateTab(0) },
+    { key = "2", mods = "ALT", action = act.ActivateTab(1) },
+    { key = "3", mods = "ALT", action = act.ActivateTab(2) },
+    { key = "4", mods = "ALT", action = act.ActivateTab(3) },
+    { key = "5", mods = "ALT", action = act.ActivateTab(4) },
+    { key = "6", mods = "ALT", action = act.ActivateTab(5) },
+    { key = "7", mods = "ALT", action = act.ActivateTab(6) },
+    { key = "8", mods = "ALT", action = act.ActivateTab(7) },
+    { key = "9", mods = "ALT", action = act.ActivateTab(-1) },
 
     -- コマンドパレット
     { key = "p", mods = "SHIFT|CTRL", action = act.ActivateCommandPalette },
