@@ -158,7 +158,7 @@ fi
 
 sudo -v
 
-PACKAGES="xorg xinit i3 i3status dmenu xterm firefox-esr thunar neovim xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk"
+PACKAGES="xorg xinit i3 i3status dmenu xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk"
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     PACKAGES="$PACKAGES flatpak"
 fi
@@ -168,6 +168,20 @@ sudo apt-get update
 # Intentional word splitting: PACKAGES is a whitespace-separated apt package list.
 # shellcheck disable=SC2086
 sudo apt-get install -y $PACKAGES
+
+# デフォルトシェルを Zsh に変更
+if command -v zsh >/dev/null 2>&1; then
+    ZSH_PATH="$(command -v zsh)"
+    CURRENT_SHELL="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || echo "${SHELL:-}")"
+    if [ "$CURRENT_SHELL" != "$ZSH_PATH" ]; then
+        echo "ログインシェルを $ZSH_PATH に変更します..."
+        if chsh -s "$ZSH_PATH" "$USER" 2>/dev/null || sudo chsh -s "$ZSH_PATH" "$USER" 2>/dev/null; then
+            echo "  ログインシェルを $ZSH_PATH に変更しました。"
+        else
+            echo "  注意: chsh に失敗しました。手動で 'chsh -s $ZSH_PATH' を実行してください。"
+        fi
+    fi
+fi
 
 # 設定ファイル (dotfiles) のリンク/書き戻し
 if [ "$SKIP_RESTORE" -eq 0 ]; then
@@ -251,17 +265,6 @@ if [ "$WITH_WEZTERM" -eq 1 ]; then
 exec flatpak run org.wezfurlong.wezterm "$@"
 EOF
     chmod 755 "$HOME/.local/bin/wezterm"
-    if [ ! -e "$HOME/.wezterm.lua" ] && [ ! -e "$HOME/.config/wezterm/wezterm.lua" ]; then
-        cat > "$HOME/.wezterm.lua" <<'EOF'
-local wezterm = require 'wezterm'
-
-return {
-  font_size = 12.0,
-  hide_tab_bar_if_only_one_tab = true,
-  use_ime = true,
-}
-EOF
-    fi
 fi
 
 cat <<'EOF'
@@ -269,22 +272,18 @@ cat <<'EOF'
 セットアップ & 双方向リンクが完了しました。
 
 次の手順:
-  1. いったんログアウトし、startxでi3を起動し直してください。
-  2. 初回起動でi3の設定作成画面が出たら画面の指示に従ってください。
-     （リポジトリから設定がリンクされている場合はそのまま反映されます）
-  3. Fcitx5の設定画面を開き、入力メソッドとしてMozcが設定されていることを確認してください:
+  1. いったんログアウトし、再ログインしてください（tty1 ログインで startx / i3 が自動起動します）。
+  2. ターミナル（WezTerm）の起動:
+       Mod + Return （i3 標準キーバインド）
+  3. Neovim の初回起動:
+       nvim
+     ※ 初回起動時に lazy.nvim によりプラグイン（Telescope, lualine 等）が自動導入されます。
+  4. Fcitx5の設定画面を開き、入力メソッドとしてMozcが設定されていることを確認してください:
        fcitx5-config-qt
-  4. 入力欄でCtrl+Spaceまたは全角/半角キーを押して日本語入力を確認します。
+  5. 入力欄でCtrl+Spaceまたは全角/半角キーを押して日本語入力を確認します。
 
 既存の設定ファイルのバックアップ先:
   ~/.config/debian-i3-setup/backups/
 
 ホームディレクトリの設定ファイルを編集すると、リポジトリ内の実体（~/debian_utm_i3/home/）にも即座に反映されます。
 EOF
-if [ "$WITH_WEZTERM" -eq 1 ]; then
-    cat <<'EOF'
-
-WezTermはMod+Dで「wezterm」と入力して起動できます。
-Flatpak版からホーム内のファイルを編集・保存する必要がある場合は、READMEの権限に関する説明を読んでから追加設定を行ってください。
-EOF
-fi

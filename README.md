@@ -1,74 +1,91 @@
-# Debian 13 ARM64 + i3 セットアップ & リカバリーガイド
+# Debian 13 ARM64 + i3 + WezTerm + Neovim + Zsh 環境構築 & リカバリーガイド
 
-Debian 13 (Trixie) ARM64 を最小構成でインストールした環境（UTM / Apple Silicon 等）向けの、i3 ウィンドウマネージャ、日本語入力環境、ターミナル、dotfiles（設定ファイル）のセットアップおよびリカバリー（復元）ガイドです。
+Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンドウマネージャ、WezTerm、Neovim、Zsh、日本語入力環境、および dotfiles（設定ファイル）のセットアップとリカバリーガイドです。
 
-> **Note**: このガイドにおける `Mod` キーは i3 の修飾キー（通常は `Super` / `Windows` / `Command` キー）を指します。
+> [!NOTE]
+> このガイドにおける `Mod` キーは i3 の修飾キー（通常は `Super` / `Windows` / `Command` キー）を指します。
+
+---
+
+## 主な特徴と現在の構成
+
+- **ウィンドウマネージャ (i3wm)**:
+  - タイリング型ウィンドウマネージャ。
+  - `Mod + Return` でターミナル（WezTerm）を即座に起動。
+  - UTM 仮想環境用の自然スクロール（Natural Scrolling）自動適用。
+- **ターミナル (WezTerm)**:
+  - Flatpak 版 ARM64 を採用し、タイトルバーなし（`RESIZE`）、背景透過（`0.85`）の洗練された外観。
+  - タブバーの Powerline 風矢印装飾、アクティブタブ強調。
+  - **Tmux ライクな LEADER キー (`Ctrl + q`)**: ペイン分割、リサイズモード、ペイン選択、Vi 風コピーモード。
+  - 日本語 IME（Fcitx5）完全対応。
+- **エディタ (Neovim)**:
+  - `lazy.nvim` によるプラグイン自動管理（初回起動時に自動ダウンロード）。
+  - ファジーファインダー `telescope.nvim`（ファイル検索・`ripgrep` による高速全文検索）。
+  - ステータスライン `lualine.nvim`。
+  - Leader キー: `Space`。
+- **シェル (Zsh)**:
+  - Git ブランチ名がリアルタイム表示される見やすい 2 行プロンプト。
+  - Debian 公式パッケージ連携による高速な `zsh-autosuggestions`（入力補完予測）と `zsh-syntax-highlighting`（構文ハイライト）。
+  - `compinit` による高度なタブ補完、履歴共有（`sharehistory`）。
+  - tty1 ログイン時に自動で `startx`（i3wm）を起動する `~/.zprofile` 連携。
+- **日本語入力 (Fcitx5 + Mozc)**:
+  - `Ctrl + Space` または `全角/半角` キーで即座に切り替え可能。
 
 ---
 
 ## 双方向シンボリックリンクによる dotfiles 管理
 
-本リポジトリでは、設定ファイル（dotfiles）の実体を `~/debian_utm_i3/home/hito/` で一元管理し、ユーザーのホームディレクトリ（`~`）へ**シンボリックリンク**で接続します。
+本リポジトリでは、設定ファイルの実体を `~/debian_utm_i3/home/hito/` で一元管理し、ホームディレクトリ（`~`）へ**シンボリックリンク**で接続します。
 
-### 双方向リンクのメリット
-- **即時反映**: ホーム側の設定（例: `~/.config/i3/config`）を編集すると、リポジトリ内の実体が直接更新されます。
-- **Git連携**: リポジトリ側で `git diff` や `git commit` を行うだけで、最新の変更をそのままバージョン管理・プッシュできます。
-- **手軽な同期**: 別のマシンや再インストール時にも、リポジトリを clone してリンクを張るだけで全く同じ環境を即座に復元できます。
+- **即時反映**: ホーム側の設定（例: `~/.config/wezterm/wezterm.lua`）を編集すると、リポジトリ内の実体が直接更新されます。
+- **Git 連携**: リポジトリ側で `git diff` や `git commit` を行うだけで、最新の変更をそのままバージョン管理・プッシュできます。
+- **手軽な同期**: 別のマシンや再インストール時にも、本リポジトリを clone してリンクを張るだけで全く同一の環境を即座に復元できます。
 
----
-
-## 管理されている設定ファイル（リンク対象一覧）
-
-本リポジトリの `home/` ディレクトリ配下に、以下の個人設定ファイルが管理されています。
+### 管理されている設定ファイル一覧
 
 | ホーム側（シンボリックリンク） | リポジトリ内（実体） | 説明 |
 | :--- | :--- | :--- |
-| `~/.xinitrc` | `~/debian_utm_i3/home/hito/.xinitrc` | `startx` 起動スクリプト |
-| `~/.xsession` | `~/debian_utm_i3/home/hito/.xsession` | Xセッション起動スクリプト（i3起動・UTM自然スクロール等） |
-| `~/.zprofile` | `~/debian_utm_i3/home/hito/.zprofile` | Zsh ログイン時設定（tty1 での i3/X 自動起動） |
-| `~/.zshrc` | `~/debian_utm_i3/home/hito/.zshrc` | Zsh プロンプト・補完・キーバインド設定 |
-| `~/.bash_profile` | `~/debian_utm_i3/home/hito/.bash_profile` | Bash ログイン時設定（tty1 での i3/X 自動起動） |
-| `~/.gitconfig` | `~/debian_utm_i3/home/hito/.gitconfig` | Git 共通設定 |
-| `~/.config/i3/config` | `~/debian_utm_i3/home/hito/.config/i3/config` | i3 ウィンドウマネージャ設定 |
-| `~/.config/wezterm/` | `~/debian_utm_i3/home/hito/.config/wezterm/` | WezTerm 設定（`wezterm.lua`, `keybinds.lua`） |
-| `~/.config/nvim/` | `~/debian_utm_i3/home/hito/.config/nvim/` | Neovim 設定（`init.lua`, `lazy-lock.json`） |
-| `~/.config/fcitx5/` | `~/debian_utm_i3/home/hito/.config/fcitx5/` | Fcitx5 日本語入力設定（キーバインド・プロファイル等） |
-| `~/.config/Thunar/` | `~/debian_utm_i3/home/hito/.config/Thunar/` | ファイルマネージャ Thunar 設定（ショートカット・カスタムアクション） |
-| `~/.config/xfce4/` | `~/debian_utm_i3/home/hito/.config/xfce4/` | Thunar 挙動設定 |
-| `~/.config/mimeapps.list` | `~/debian_utm_i3/home/hito/.config/mimeapps.list` | デフォルトアプリ関連付け |
-| `~/.config/user-dirs.*` | `~/debian_utm_i3/home/hito/.config/user-dirs.*` | XDG ユーザーディレクトリ定義 |
+| `~/.zprofile` | `home/hito/.zprofile` | Zsh ログイン時設定（tty1 での i3/X 自動起動） |
+| `~/.zshrc` | `home/hito/.zshrc` | Zsh プロンプト・補完・プラグイン設定 |
+| `~/.bash_profile` | `home/hito/.bash_profile` | Bash ログイン時設定（tty1 での i3/X 自動起動） |
+| `~/.xsession` | `home/hito/.xsession` | X セッション起動スクリプト（i3 起動・自然スクロール） |
+| `~/.xinitrc` | `home/hito/.xinitrc` | `startx` 起動スクリプト |
+| `~/.gitconfig` | `home/hito/.gitconfig` | Git 共通設定 |
+| `~/.config/i3/config` | `home/hito/.config/i3/config` | i3 ウィンドウマネージャ設定（`Mod+Return` で WezTerm 起動） |
+| `~/.config/wezterm/wezterm.lua` | `home/hito/.config/wezterm/wezterm.lua` | WezTerm メイン設定（外観・透過・タブバー装飾等） |
+| `~/.config/wezterm/keybinds.lua` | `home/hito/.config/wezterm/keybinds.lua` | WezTerm キーバインド・キーテーブル（LEADER・ペイン・コピー等） |
+| `~/.config/nvim/init.lua` | `home/hito/.config/nvim/init.lua` | Neovim 基本設定・lazy.nvim・Telescope・lualine |
+| `~/.config/nvim/lazy-lock.json` | `home/hito/.config/nvim/lazy-lock.json` | Neovim プラグインバージョンロックファイル |
+| `~/.config/fcitx5/` | `home/hito/.config/fcitx5/` | Fcitx5 日本語入力設定（設定・プロファイル） |
+| `~/.config/Thunar/` | `home/hito/.config/Thunar/` | ファイルマネージャ Thunar 設定（ショートカット等） |
+| `~/.config/xfce4/` | `home/hito/.config/xfce4/` | Thunar 挙動設定 |
+| `~/.config/mimeapps.list` | `home/hito/.config/mimeapps.list` | デフォルトアプリ関連付け |
+| `~/.config/user-dirs.*` | `home/hito/.config/user-dirs.*` | XDG ユーザーディレクトリ定義 |
 
 ---
 
 ## 1. まとめてセットアップ & 双方向リンク（推奨）
 
-本リポジトリのルートで `setup.sh` を実行すると、必要な Debian パッケージのインストールから設定ファイル（dotfiles）の双方向シンボリックリンク作成までを全自動で行います。
+本リポジトリのルートで `setup.sh` を実行すると、必要な Debian パッケージ（Zsh, Neovim, 日本語入力等）のインストール、デフォルトシェルの Zsh 変更、設定ファイルの双方向シンボリックリンク作成までを全自動で行います。
 
 ```sh
 chmod +x setup.sh
-./setup.sh
-```
-
-### WezTerm も一緒に導入する場合
-Flathub 経由で ARM64 版 WezTerm をインストールし、設定も併せてリンクします：
-
-```sh
 ./setup.sh --with-wezterm
 ```
 
----
+> [!TIP]
+> `--with-wezterm` を指定すると、Flathub から ARM64 版 WezTerm のインストールおよびコマンドラッパー（`~/.local/bin/wezterm`）の配置も同時に行われます。
 
-## 2. 設定ファイルの双方向リンク（リカバリー）のみ行う場合
+### setup.sh のオプション一覧
 
-パッケージのインストールは不要で、本リポジトリの設定ファイルをホームディレクトリへ双方向シンボリックリンクで接続したい場合は、`--restore-only` オプションを使用します。
-
-```sh
-./setup.sh --restore-only
-```
-
-- 現在のログインユーザー（`$USER`）または `home/hito/` 配下のファイルが自動検出され、`$HOME` 配下へシンボリックリンクが作成されます。
-- すでに同一リンクが接続されているファイルは自動でスキップされます。
-- 差分がある既存ファイルが存在する場合は、上書き前に自動的にバックアップされます。
+| オプション | 説明 |
+| :--- | :--- |
+| `--with-wezterm` | Flatpak と Flathub 版 WezTerm をインストールします。 |
+| `--restore-only` | パッケージインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。 |
+| `--symlink` | ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。 |
+| `--copy` | シンボリックリンクではなく実体コピーを行います。 |
+| `--skip-restore` | 設定ファイルのリンク・書き戻しをスキップします。 |
+| `-h`, `--help` | ヘルプメッセージを表示します。 |
 
 ### バックアップの仕様
 リンク作成時に同名の既存通常ファイルがある場合、対象ファイルは以下のディレクトリにタイムスタンプ付きで自動退避されます：
@@ -76,23 +93,231 @@ Flathub 経由で ARM64 版 WezTerm をインストールし、設定も併せ�
 ~/.config/debian-i3-setup/backups/
 ```
 
-※ もしシンボリックリンクではなく実体コピーを行いたい場合は、`./setup.sh --restore-only --copy` を指定できます。
+---
+
+## 2. 設定ファイルの双方向リンク（リカバリー）のみ行う場合
+
+すでにパッケージがインストール済みで、設定ファイルのリンクのみを復元したい場合は、`--restore-only` を使用します：
+
+```sh
+./setup.sh --restore-only
+```
 
 ---
 
-## 3. 手動で双方向リンクを設定する場合
+## 3. 各ツールの詳細設定 & キーバインド
 
-スクリプトを使わず手動でシンボリックリンクを作成する場合は、以下のコマンドを実行してください。
+### 3.1 WezTerm
 
+設定ファイル:
+- `~/.config/wezterm/wezterm.lua`: 外観設定、タブ装飾、LEADER 定義
+- `~/.config/wezterm/keybinds.lua`: キーバインド、キーテーブル
+
+#### 基本仕様
+- **LEADER キー**: `Ctrl + q`（有効時は右上のステータスバーに赤字で `【LEADER】` と表示されます。タイムアウト 2 秒）
+- **外観**: タイトルバー非表示 (`RESIZE`)、背景不透明度 `0.85`
+- **タブバー**: 三角矢印（Powerline風）の装飾付きタブ。アクティブタブはゴールド色で強調
+
+#### キーバインド一覧
+
+##### ペイン操作（画面分割）
+| キー操作 | 機能 |
+| :--- | :--- |
+| `Leader` → `d` または `Ctrl + Shift + -` | 下にペインを分割（Vertical Split） |
+| `Leader` → `r` または `Ctrl + Shift + \` | 右にペインを分割（Horizontal Split） |
+| `Leader` → `h` / `j` / `k` / `l` | ペイン移動（左 / 下 / 上 / 右）※Ctrl押下継続可 |
+| `Leader` → `x` | 現在のペインを閉じる（確認あり） |
+| `Leader` → `z` | 現在のペインの最大化 / 復元トグル |
+| `Ctrl + Shift + [` | ペイン番号選択モード |
+
+##### キーテーブル: ペインサイズ調整 (`resize_pane`)
+`Leader` → `s` を押すと、右上に `TABLE: resize_pane` と表示され、サイズ調整モードに入ります：
+- `h`: 左へリサイズ
+- `l`: 右へリサイズ
+- `k`: 上へリサイズ
+- `j`: 下へリサイズ
+- `Enter`: リサイズモードを終了
+
+##### キーテーブル: Vi風コピーモード (`copy_mode`)
+`Leader` → `[` を押すとコピーモードに入り、キーボードのみでスクロールバックを移動・選択・コピーできます：
+- `h` / `j` / `k` / `l`: カーソル移動
+- `w` / `b` / `e`: 単語移動
+- `0` / `^` / `$`: 行頭・文字先頭・行末移動
+- `Ctrl + b` / `Ctrl + f`: ページアップ / ページダウン
+- `v`: セル単位選択開始
+- `V`: 行単位選択開始
+- `Ctrl + v`: 矩形（ブロック）選択開始
+- `y` または `Enter`: クリップボードにコピーしてコピーモード終了
+- `q` / `Esc` / `Ctrl + c`: コピーモード終了
+
+##### タブ操作
+| キー操作 | 機能 |
+| :--- | :--- |
+| `Super + t` または `Ctrl + Shift + t` | 新規タブを作成 |
+| `Super + w` または `Ctrl + Shift + w` | 現在のタブを閉じる |
+| `Ctrl + Tab` | 次のタブへ移動 |
+| `Ctrl + Shift + Tab` | 前のタブへ移動 |
+| `Leader` → `{` / `}` | 現在のタブを左 / 右へ並び替え |
+| `Alt + 1` ～ `9`（または `Super + 1` ～ `9`） | 指定番号のタブへ直接ジャンプ |
+
+##### クリップボード・検索・その他
+| キー操作 | 機能 |
+| :--- | :--- |
+| `Ctrl + Shift + c` / `Super + c` | クリップボードへコピー |
+| `Ctrl + Shift + v` / `Super + v` | クリップボードから貼り付け |
+| `Ctrl + Shift + f` | ターミナル内文字列検索 |
+| `Ctrl + Shift + Space` | QuickSelect（画面内のURLやハッシュを素早くコピー） |
+| `Super + p` または `Ctrl + Shift + p` | コマンドパレット表示 |
+| `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` | フォント拡大 / 縮小 / リセット |
+| `Alt + Enter` | フルスクリーントグル |
+| `Ctrl + Shift + r` | WezTerm 設定の即時再読み込み |
+| `Leader` → `w` | ワークスペース切り替えランチャー |
+| `Leader` → `$` | 現在のワークスペース名変更 |
+| `Leader` → `Shift + W` | 新規ワークスペース作成 |
+
+---
+
+### 3.2 Neovim
+
+設定ファイル:
+- `~/.config/nvim/init.lua`
+- `~/.config/nvim/lazy-lock.json`
+
+#### プラグイン構成
+プラグインマネージャとして **[lazy.nvim](https://github.com/folke/lazy.nvim)** を採用しています。初回起動時に自動でインストールが行われます。
+
+1. **`nvim-telescope/telescope.nvim`**: 超高速なファジーファインダー（ファイル検索・全文検索）
+   - ※ 全文検索（`live_grep`）のバックエンドとして `ripgrep` が使用されます。
+2. **`nvim-lualine/lualine.nvim`**: モード、ブランチ名、ファイル情報等を表示するステータスライン。
+
+#### 基本設定
+- 行番号表示 (`number = true`)
+- インデント幅 2（スペース 2 文字, `smartindent`）
+- 検索ハイライト (`hlsearch`)、スマート大文字小文字検索 (`ignorecase` + `smartcase`)
+- 24bit True Color 対応 (`termguicolors = true`)
+
+#### キーバインド
+- **Leader キー**: `Space`
+
+| キー操作 | モード | 機能 |
+| :--- | :--- | :--- |
+| `<Space> + w` | ノーマル | ファイルを保存 (`:w`) |
+| `<Space> + q` | ノーマル | Neovim を終了 (`:q`) |
+| `<Esc>` | ノーマル | 検索ハイライト表示を解除 (`:nohlsearch`) |
+| `<Space> + ff` | ノーマル | **Telescope: ファイル名検索** (`find_files`) |
+| `<Space> + fg` | ノーマル | **Telescope: ファイル内全文検索** (`live_grep`) |
+
+---
+
+### 3.3 Zsh
+
+設定ファイル:
+- `~/.zshrc`: シェル対話環境設定
+- `~/.zprofile`: ログインシェル設定
+
+#### 特徴と機能
+- **2 行プロンプト**:
+  ```text
+  user@host ~/debian_utm_i3 (main)
+  > 
+  ```
+  - 1 行目: ユーザー名、ホスト名、カレントディレクトリ、Git ブランチ名（黄色）
+  - 2 行目: 入力行（緑色の `>`）
+- **高速プラグイン (Debian 公式パッケージ)**:
+  - **`zsh-autosuggestions`**: 過去の履歴に基づいてコマンド入力を薄い灰色でリアルタイム補完提案（右矢印キー等で確定）。
+  - **`zsh-syntax-highlighting`**: コマンドの存在確認等をリアルタイムにカラー表示（正しいコマンドは緑、誤りは赤）。
+- **強力な補完 (`compinit`)**:
+  - `Tab` キーでメニュー選択式の補完を展開。
+  - 大文字・小文字を区別しないスマート補完。
+  - プロセス番号・シグナル名等のカラー補完。
+- **履歴管理**:
+  - 履歴数 1,000 件、セッション間即時共有 (`sharehistory`)、重複自動除外 (`histignorealldups`)。
+- **キーバインド**: Emacs モード (`bindkey -e`)。
+- **環境変数**: `~/.local/bin` を自動で `PATH` に追加。
+- **i3 自動起動 (`~/.zprofile`)**: tty1 からログインした際、DISPLAY 未設定なら自動で `startx` を呼び出します。
+
+---
+
+### 3.4 i3 ウィンドウマネージャ
+
+設定ファイル:
+- `~/.config/i3/config`
+
+| キー操作 | 機能 |
+| :--- | :--- |
+| `Mod + Return` | **ターミナル（WezTerm）を起動** |
+| `Mod + d` | アプリケーションランチャー（dmenu）起動 |
+| `Mod + Shift + q` | フォーカスしているウィンドウを閉じる |
+| `Mod + 1` ～ `0` | ワークスペース 1 ～ 10 へ切り替え |
+| `Mod + Shift + 1` ～ `0` | ウィンドウを指定ワークスペースへ移動 |
+| `Mod + h` / `j` / `k` / `l` | ウィンドウフォーカス移動 |
+| `Mod + Shift + e` | i3wm のログアウト |
+
+---
+
+## 4. 手動セットアップ手順
+
+スクリプトを使わず手動で環境を構築する場合の手順です。
+
+### 4.1 必要パッケージのインストール
+```sh
+sudo apt update
+sudo apt install -y \
+  xorg xinit i3 i3status dmenu xterm firefox-esr \
+  thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting \
+  git curl ripgrep xinput im-config \
+  fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 \
+  fonts-noto-cjk flatpak
+```
+
+### 4.2 デフォルトシェルを Zsh に変更
+```sh
+chsh -s $(which zsh)
+```
+
+### 4.3 WezTerm (Flatpak) のインストール
+```sh
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y flathub org.wezfurlong.wezterm
+
+mkdir -p ~/.local/bin
+cat <<'EOF' > ~/.local/bin/wezterm
+#!/bin/sh
+exec flatpak run org.wezfurlong.wezterm "$@"
+EOF
+chmod +x ~/.local/bin/wezterm
+```
+
+### 4.4 日本語入力 (Fcitx5 + Mozc) の有効化
+```sh
+im-config -n fcitx5
+```
+
+### 4.5 UTM仮想マウスの自然スクロール設定
+`~/.local/bin/natural-scroll.sh`:
+```sh
+#!/bin/sh
+sleep 3
+for device in "QEMU QEMU USB Tablet" "QEMU QEMU USB Mouse"; do
+    if xinput list --name-only 2>/dev/null | grep -Fxq "$device"; then
+        xinput set-prop "$device" "libinput Natural Scrolling Enabled" 1 2>/dev/null || true
+    fi
+done
+```
+```sh
+chmod +x ~/.local/bin/natural-scroll.sh
+```
+
+### 4.6 手動で双方向シンボリックリンクを作成
 ```sh
 REPO_DIR="$HOME/debian_utm_i3/home/hito"
 
-# 各種設定ファイルのシンボリックリンク作成
-ln -sf "$REPO_DIR/.xinitrc" ~/.xinitrc
-ln -sf "$REPO_DIR/.xsession" ~/.xsession
+# シェル・セッション系
 ln -sf "$REPO_DIR/.zprofile" ~/.zprofile
 ln -sf "$REPO_DIR/.zshrc" ~/.zshrc
 ln -sf "$REPO_DIR/.bash_profile" ~/.bash_profile
+ln -sf "$REPO_DIR/.xsession" ~/.xsession
+ln -sf "$REPO_DIR/.xinitrc" ~/.xinitrc
 ln -sf "$REPO_DIR/.gitconfig" ~/.gitconfig
 
 # .config 配下のディレクトリ作成とリンク
@@ -119,93 +344,30 @@ chmod 755 "$REPO_DIR/.xsession"
 
 ---
 
-## 4. 手動で環境構築する場合の手順
-
-スクリプトを使用せず、手動でステップごとに導入する場合の手順です。
-
-### 4.1 必要パッケージのインストール
-```sh
-sudo apt update
-sudo apt install -y \
-  xorg xinit i3 i3status dmenu xterm firefox-esr \
-  thunar neovim xinput im-config \
-  fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 \
-  fonts-noto-cjk
-```
-
-### 4.2 日本語入力 (Fcitx5 + Mozc) の有効化
-```sh
-im-config -n fcitx5
-```
-設定画面を開いて確認・追加する場合：
-```sh
-fcitx5-config-qt
-```
-
-### 4.3 UTM仮想マウスの自然スクロール設定
-UTM 環境でトラックパッド/マウスのスクロール方向を自然スクロール（OS標準）にするスクリプトを作成します：
-
-`~/.local/bin/natural-scroll.sh`:
-```sh
-#!/bin/sh
-sleep 3
-for device in "QEMU QEMU USB Tablet" "QEMU QEMU USB Mouse"; do
-    if xinput list --name-only 2>/dev/null | grep -Fxq "$device"; then
-        xinput set-prop "$device" "libinput Natural Scrolling Enabled" 1 2>/dev/null || true
-    fi
-done
-```
-実行権限を付与：
-```sh
-chmod +x ~/.local/bin/natural-scroll.sh
-```
-
-### 4.4 WezTerm (Flatpak) のインストール（任意）
-```sh
-sudo apt install -y flatpak
-flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install --user -y flathub org.wezfurlong.wezterm
-
-# コマンド呼び出しラッパー作成
-mkdir -p ~/.local/bin
-cat <<'EOF' > ~/.local/bin/wezterm
-#!/bin/sh
-exec flatpak run org.wezfurlong.wezterm "$@"
-EOF
-chmod +x ~/.local/bin/wezterm
-```
-
----
-
 ## 5. 起動と動作確認
 
-1. いったんログアウトします（または再起動）。
-2. tty1 への自動ログイン設定を行っている場合、ログイン時に `~/.zprofile`（または `~/.bash_profile`）から自動的に `startx` が呼び出され、i3wm が起動します。
-   - 手動起動する場合:
+1. いったんログアウト、または再起動します。
+2. tty1 自動ログインが有効な場合、ログインと同時に `~/.zprofile` から `startx` が呼び出され、i3wm が自動起動します。
+   - 手動で起動する場合:
      ```sh
      startx
      ```
-3. `Ctrl + Space` または `全角/半角` キーで Mozc による日本語入力ができることを確認します。
-4. ターミナル起動：
-   - デフォルト: `Mod + Enter`
-   - WezTerm: `Mod + d` を押して `wezterm` を入力
+3. **ターミナル起動**: `Mod + Return` で WezTerm が起動することを確認します。
+4. **エディタ起動**: ターミナル上で `nvim` を起動し、初回プラグインインストールが行われることを確認します（`<Space> + ff` や `<Space> + fg` を試します）。
+5. **日本語入力**: `Ctrl + Space` または `全角/半角` キーで Mozc による日本語入力ができることを確認します。
 
 ---
 
-## 補足: 自動ログインと i3wm の自動起動について
+## 補足: 自動ログインの設定 (systemd)
 
-### tty1 自動ログイン (systemd)
-`/etc/systemd/system/getty@tty1.service.d/override.conf` に以下を設定：
-```ini
+tty1 にログインプロンプトなしで自動ログインさせたい場合は、以下のように systemd の override 設定を行います：
+
+```sh
+sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
+sudo tee /etc/systemd/system/getty@tty1.service.d/override.conf <<EOF
 [Service]
 ExecStart=
-ExecStart=-/sbin/agetty --autologin <ユーザー名> --noclear %I $TERM
-```
-
-### i3wm 自動起動
-ログインシェル（Zsh）の起動時スクリプト `~/.zprofile` にて、tty1 かつ DISPLAY 未設定の場合にのみ `startx` を実行するように設定されています：
-```sh
-if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
-    exec startx
-fi
+ExecStart=-/sbin/agetty --autologin $(whoami) --noclear %I \$TERM
+EOF
+sudo systemctl daemon-reload
 ```
