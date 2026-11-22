@@ -12,6 +12,7 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
 - **ウィンドウマネージャ (i3wm)**:
   - タイリング型ウィンドウマネージャ。
   - `Mod + Return` でターミナル（WezTerm）を即座に起動。
+  - ワークスペース自動割り当て & ログイン時自動起動（WS1: `firefox-esr`, WS2: `wezterm`, WS3: `thunar`）。
   - UTM 仮想環境用の自然スクロール（Natural Scrolling）自動適用。
 - **ターミナル (WezTerm)**:
   - Flatpak 版 ARM64 を採用し、タイトルバーなし（`RESIZE`）、背景透過（`0.85`）の洗練された外観。
@@ -51,7 +52,7 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
 | `~/.xsession` | `home/hito/.xsession` | X セッション起動スクリプト（i3 起動・自然スクロール） |
 | `~/.xinitrc` | `home/hito/.xinitrc` | `startx` 起動スクリプト |
 | `~/.gitconfig` | `home/hito/.gitconfig` | Git 共通設定 |
-| `~/.config/i3/config` | `home/hito/.config/i3/config` | i3 ウィンドウマネージャ設定（`Mod+Return` で WezTerm 起動） |
+| `~/.config/i3/config` | `home/hito/.config/i3/config` | i3 設定（WezTerm起動、WS自動割り当て・自動起動） |
 | `~/.config/wezterm/wezterm.lua` | `home/hito/.config/wezterm/wezterm.lua` | WezTerm メイン設定（外観・透過・タブバー装飾等） |
 | `~/.config/wezterm/keybinds.lua` | `home/hito/.config/wezterm/keybinds.lua` | WezTerm キーバインド・キーテーブル（LEADER・ペイン・コピー等） |
 | `~/.config/nvim/init.lua` | `home/hito/.config/nvim/init.lua` | Neovim 基本設定・lazy.nvim・Telescope・lualine |
