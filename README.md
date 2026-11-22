@@ -25,7 +25,9 @@ Debian 13 (Trixie) ARM64 を最小構成でインストールした環境（UTM 
 | :--- | :--- | :--- |
 | `~/.xinitrc` | `~/debian_utm_i3/home/hito/.xinitrc` | `startx` 起動スクリプト |
 | `~/.xsession` | `~/debian_utm_i3/home/hito/.xsession` | Xセッション起動スクリプト（i3起動・UTM自然スクロール等） |
+| `~/.zprofile` | `~/debian_utm_i3/home/hito/.zprofile` | Zsh ログイン時設定（tty1 での i3/X 自動起動） |
 | `~/.zshrc` | `~/debian_utm_i3/home/hito/.zshrc` | Zsh プロンプト・補完・キーバインド設定 |
+| `~/.bash_profile` | `~/debian_utm_i3/home/hito/.bash_profile` | Bash ログイン時設定（tty1 での i3/X 自動起動） |
 | `~/.gitconfig` | `~/debian_utm_i3/home/hito/.gitconfig` | Git 共通設定 |
 | `~/.config/i3/config` | `~/debian_utm_i3/home/hito/.config/i3/config` | i3 ウィンドウマネージャ設定 |
 | `~/.config/wezterm/` | `~/debian_utm_i3/home/hito/.config/wezterm/` | WezTerm 設定（`wezterm.lua`, `keybinds.lua`） |
@@ -88,7 +90,9 @@ REPO_DIR="$HOME/debian_utm_i3/home/hito"
 # 各種設定ファイルのシンボリックリンク作成
 ln -sf "$REPO_DIR/.xinitrc" ~/.xinitrc
 ln -sf "$REPO_DIR/.xsession" ~/.xsession
+ln -sf "$REPO_DIR/.zprofile" ~/.zprofile
 ln -sf "$REPO_DIR/.zshrc" ~/.zshrc
+ln -sf "$REPO_DIR/.bash_profile" ~/.bash_profile
 ln -sf "$REPO_DIR/.gitconfig" ~/.gitconfig
 
 # .config 配下のディレクトリ作成とリンク
@@ -175,12 +179,33 @@ chmod +x ~/.local/bin/wezterm
 
 ## 5. 起動と動作確認
 
-1. いったんログアウトします。
-2. コンソールログイン後、以下のコマンドで i3 を起動します：
-   ```sh
-   startx
-   ```
+1. いったんログアウトします（または再起動）。
+2. tty1 への自動ログイン設定を行っている場合、ログイン時に `~/.zprofile`（または `~/.bash_profile`）から自動的に `startx` が呼び出され、i3wm が起動します。
+   - 手動起動する場合:
+     ```sh
+     startx
+     ```
 3. `Ctrl + Space` または `全角/半角` キーで Mozc による日本語入力ができることを確認します。
 4. ターミナル起動：
    - デフォルト: `Mod + Enter`
    - WezTerm: `Mod + d` を押して `wezterm` を入力
+
+---
+
+## 補足: 自動ログインと i3wm の自動起動について
+
+### tty1 自動ログイン (systemd)
+`/etc/systemd/system/getty@tty1.service.d/override.conf` に以下を設定：
+```ini
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin <ユーザー名> --noclear %I $TERM
+```
+
+### i3wm 自動起動
+ログインシェル（Zsh）の起動時スクリプト `~/.zprofile` にて、tty1 かつ DISPLAY 未設定の場合にのみ `startx` を実行するように設定されています：
+```sh
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+    exec startx
+fi
+```
