@@ -45,6 +45,32 @@ require("lazy").setup({
       require("lualine").setup()
     end,
   },
+  {
+    "CopilotC-Nvim/CopilotChat.nvim",
+    cmd = "CopilotChat",
+    dependencies = {
+      { "github/copilot.vim" }, -- または "zbirenbaum/copilot.lua"
+      { "nvim-lua/plenary.nvim", branch = "master" },
+    },
+    opts = {
+  model = "auto",
+      -- デフォルトは英語で返答されるため、日本語で回答させる設定
+      system_prompt = "あなたは経験豊富なソフトウェアエンジニアです。すべての説明とコード内のコメントは日本語で出力してください。",
+      window = {
+        layout = "vertical", -- 'vertical' (縦分割), 'horizontal' (横分割), 'float' (フローティング)
+        width = 0.4,
+      },
+    },
+    keys = {
+      -- よく使う操作のキーマップ例
+      { "<leader>cc", "<cmd>CopilotChatToggle<cr>", desc = "CopilotChat - 開閉" },
+      { "<leader>ce", "<cmd>CopilotChatExplain<cr>", mode = { "n", "v" }, desc = "CopilotChat - コード解説" },
+      { "<leader>cr", "<cmd>CopilotChatReview<cr>", mode = { "n", "v" }, desc = "CopilotChat - レビュー" },
+      { "<leader>cf", "<cmd>CopilotChatFix<cr>", mode = { "n", "v" }, desc = "CopilotChat - バグ修正" },
+      { "<leader>ct", "<cmd>CopilotChatTests<cr>", mode = { "n", "v" }, desc = "CopilotChat - テスト生成" },
+    },
+  },
+
 })
 
 -- Telescopeのショートカット
