@@ -6,11 +6,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WITH_WEZTERM=0
 RESTORE_ONLY=0
 SKIP_RESTORE=0
+WITH_AUTOLOGIN=0
 USE_SYMLINK=1 # デフォルトで双方向シンボリックリンクを使用
 
 for arg in "$@"; do
     case "$arg" in
         --with-wezterm) WITH_WEZTERM=1 ;;
+        --autologin|--with-autologin) WITH_AUTOLOGIN=1 ;;
         --restore-only|--restore) RESTORE_ONLY=1 ;;
         --skip-restore) SKIP_RESTORE=1 ;;
         --copy) USE_SYMLINK=0 ;;
@@ -21,6 +23,7 @@ for arg in "$@"; do
 
 一般ユーザーで実行してください。Debian 13 ARM64向けです。
   --with-wezterm  FlatpakとFlathub版WezTermもインストールします。
+  --autologin     tty1で現在の一般ユーザーを自動ログインさせます。
   --restore-only  パッケージのインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。
   --copy          シンボリックリンクではなく実体コピーを行います（デフォルトはシンボリックリンク）。
   --symlink       ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。
@@ -128,9 +131,32 @@ restore_dotfiles() {
     echo "設定ファイルの反映が完了しました。"
 }
 
+configure_autologin() {
+    if [ ! -x /sbin/agetty ]; then
+        echo "注意: /sbin/agetty が見つからないため、自動ログインを設定できません。"
+        return 1
+    fi
+
+    override_dir="/etc/systemd/system/getty@tty1.service.d"
+    override_file="$override_dir/override.conf"
+
+    echo "tty1の自動ログインを設定します..."
+    sudo mkdir -p "$override_dir"
+    sudo tee "$override_file" >/dev/null <<EOF
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin $USER --noclear %I \$TERM
+EOF
+    sudo systemctl daemon-reload
+    echo "  tty1で $USER を自動ログインするよう設定しました。再起動後に適用されます。"
+}
+
 # --restore-only が指定された場合はリンク/書き戻しのみ実行
 if [ "$RESTORE_ONLY" -eq 1 ]; then
     restore_dotfiles
+    if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
+        configure_autologin
+    fi
     echo ""
     echo "リカバリー処理が完了しました。"
     echo "既存設定のバックアップ先: $BACKUP_DIR/"
@@ -157,6 +183,10 @@ if ! command -v sudo >/dev/null 2>&1; then
 fi
 
 sudo -v
+
+if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
+    configure_autologin
+fi
 
 PACKAGES="xorg xinit i3 i3status dmenu xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk"
 if [ "$WITH_WEZTERM" -eq 1 ]; then

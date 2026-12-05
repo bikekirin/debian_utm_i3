@@ -29,6 +29,9 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
   - Debian 公式パッケージ連携による高速な `zsh-autosuggestions`（入力補完予測）と `zsh-syntax-highlighting`（構文ハイライト）。
   - `compinit` による高度なタブ補完、履歴共有（`sharehistory`）。
   - tty1 ログイン時に自動で `startx`（i3wm）を起動する `~/.zprofile` 連携。
+- **自動ログイン**:
+  - `--autologin` 指定時、tty1 に現在の一般ユーザーで自動ログインします。
+  - ログイン後は `~/.zprofile` の設定により、X と i3wm を自動起動できます。
 - **日本語入力 (Fcitx5 + Mozc)**:
   - `Ctrl + Space` または `全角/半角` キーで即座に切り替え可能。
 
@@ -74,14 +77,23 @@ chmod +x setup.sh
 ./setup.sh --with-wezterm
 ```
 
+tty1 の自動ログインも有効にする場合は、次のようにオプションを追加します。
+
+```sh
+./setup.sh --with-wezterm --autologin
+```
+
 > [!TIP]
 > `--with-wezterm` を指定すると、Flathub から ARM64 版 WezTerm のインストールおよびコマンドラッパー（`~/.local/bin/wezterm`）の配置も同時に行われます。
+>
+> `--autologin` は tty1 に現在の一般ユーザーでログインする systemd の設定を作成します。共有端末ではセキュリティ上、無効にすることを推奨します。
 
 ### setup.sh のオプション一覧
 
 | オプション | 説明 |
 | :--- | :--- |
 | `--with-wezterm` | Flatpak と Flathub 版 WezTerm をインストールします。 |
+| `--autologin` | tty1 に現在の一般ユーザーで自動ログインします（`--with-autologin` と同義）。 |
 | `--restore-only` | パッケージインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。 |
 | `--symlink` | ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。 |
 | `--copy` | シンボリックリンクではなく実体コピーを行います。 |
@@ -365,10 +377,18 @@ tty1 にログインプロンプトなしで自動ログインさせたい場合
 
 ```sh
 sudo mkdir -p /etc/systemd/system/getty@tty1.service.d
-sudo tee /etc/systemd/system/getty@tty1.service.d/override.conf <<EOF
+sudo tee /etc/systemd/system/getty@tty1.service.d/override.conf >/dev/null <<'EOF'
 [Service]
 ExecStart=
-ExecStart=-/sbin/agetty --autologin $(whoami) --noclear %I \$TERM
+ExecStart=-/sbin/agetty --autologin hito --noclear %I $TERM
 EOF
 sudo systemctl daemon-reload
+```
+
+`hito` は自動ログインさせる一般ユーザー名に置き換えてください。設定は tty1 の getty が次に起動したときに適用されます。反映するには再起動してください。
+
+セットアップスクリプトで設定する場合は、次を実行します。
+
+```sh
+./setup.sh --autologin
 ```
