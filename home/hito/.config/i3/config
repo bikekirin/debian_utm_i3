@@ -151,9 +151,9 @@ bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 
 # assign applications to workspaces
-assign [class="(?i).*firefox.*"] number $ws1
-assign [class="(?i).*wezterm.*"] number $ws2
-assign [class="(?i)thunar"] number $ws3
+# assign [class="(?i).*firefox.*"] number $ws1
+# assign [class="(?i).*wezterm.*"] number $ws2
+# assign [class="(?i)thunar"] number $ws3
 
 # reload the configuration file
 bindsym $mod+Shift+c reload
@@ -199,6 +199,5 @@ exec --no-startup-id /home/hito/.local/bin/natural-scroll.sh
 # autostart applications
 exec --no-startup-id firefox-esr
 exec --no-startup-id wezterm
-exec --no-startup-id thunar
-exec --no-startup-id i3-msg 'workspace number 1'
+
 
