@@ -60,3 +60,7 @@ source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # opencode
 export PATH=/home/hito/.opencode/bin:$PATH
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/hito/.local/bin:$PATH"
