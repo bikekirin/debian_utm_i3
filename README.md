@@ -70,7 +70,7 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
 
 ## 1. まとめてセットアップ & 双方向リンク（推奨）
 
-本リポジトリのルートで `setup.sh` を実行すると、必要な Debian パッケージ（Zsh, Neovim, 日本語入力等）のインストール、デフォルトシェルの Zsh 変更、設定ファイルの双方向シンボリックリンク作成までを全自動で行います。
+本リポジトリのルートで `setup.sh` を実行すると、必要な Debian パッケージ（Zsh, Neovim, 日本語入力等）のインストール、デフォルトシェルの Zsh 変更、設定ファイルの双方向シンボリックリンク作成、CLI ツール（GitHub Copilot CLI / Antigravity CLI）のインストールまでを全自動で行います。
 
 ```sh
 chmod +x setup.sh
@@ -353,6 +353,12 @@ ln -sf "$REPO_DIR/.config/user-dirs.locale" ~/.config/user-dirs.locale
 
 # 実行権限の確認
 chmod 755 "$REPO_DIR/.xsession"
+```
+
+### 4.7 CLI ツールのインストール (GitHub Copilot CLI / Antigravity CLI)
+```sh
+curl -fsSL https://gh.io/copilot-install | bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
 ```
 
 ---

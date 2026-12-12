@@ -297,6 +297,13 @@ EOF
     chmod 755 "$HOME/.local/bin/wezterm"
 fi
 
+# CLI ツール (GitHub Copilot CLI / Antigravity CLI) のインストール
+echo "GitHub Copilot CLI をインストールします..."
+curl -fsSL https://gh.io/copilot-install | bash
+
+echo "Antigravity CLI をインストールします..."
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+
 cat <<'EOF'
 
 セットアップ & 双方向リンクが完了しました。
