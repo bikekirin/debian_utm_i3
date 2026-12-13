@@ -276,7 +276,8 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 ```sh
 sudo apt update
 sudo apt install -y \
-  xorg xinit i3 i3status dmenu xterm firefox-esr \
+  xorg xinit i3 i3status dmenu dex xss-lock i3lock \
+  network-manager-applet pulseaudio-utils psmisc xterm firefox-esr \
   thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting \
   git curl ripgrep xinput im-config \
   fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 \
