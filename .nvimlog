@@ -1,1 +1,0 @@
-ERR 2026-11-22T04:58:11.977 ?.18       vim_mktempdir:3327: tempdir root has invalid permissions (40777): /tmp/nvim.hito
