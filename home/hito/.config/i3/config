@@ -168,7 +168,7 @@ bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 
 # assign applications to workspaces
-# assign [class="(?i).*firefox.*"] number $ws1
+assign [class="(?i).*firefox.*"] number $ws1
 # assign [class="(?i).*wezterm.*"] number $ws2
 # assign [class="(?i)thunar"] number $ws3
 
@@ -217,7 +217,7 @@ bindsym $mod+r mode "resize"
 bar {
         status_command i3status
 }
-exec --no-startup-id /home/hito/.local/bin/natural-scroll.sh
+exec --no-startup-id $HOME/.local/bin/natural-scroll.sh
 
 # autostart applications
 exec --no-startup-id firefox-esr
