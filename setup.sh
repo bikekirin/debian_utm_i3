@@ -188,7 +188,7 @@ if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
     configure_autologin
 fi
 
-PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk"
+PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk pipx xdotool x11-utils"
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     PACKAGES="$PACKAGES flatpak"
 fi
@@ -198,6 +198,7 @@ sudo apt-get update
 # Intentional word splitting: PACKAGES is a whitespace-separated apt package list.
 # shellcheck disable=SC2086
 sudo apt-get install -y $PACKAGES
+pipx install i3-resurrect || pipx upgrade i3-resurrect
 
 # デフォルトシェルを Zsh に変更
 if command -v zsh >/dev/null 2>&1; then
