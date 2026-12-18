@@ -128,6 +128,14 @@ restore_dotfiles() {
         fi
     done
 
+    # セッション保存・復元スクリプトは実行権限が必要
+    # （シンボリックリンク配置では権限が付け直されないため）
+    for s in session-save.sh session-restore.sh; do
+        if [ -f "$HOME/.local/bin/$s" ]; then
+            chmod 755 "$HOME/.local/bin/$s"
+        fi
+    done
+
     echo "設定ファイルの反映が完了しました。"
 }
 
