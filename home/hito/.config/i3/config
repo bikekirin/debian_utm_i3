@@ -132,11 +132,10 @@ bindsym $mod+a focus parent
 
 # Define names for default workspaces for which we configure key bindings later on.
 # We use variables to avoid repeating the names in multiple places.
-# 名前付きワークスペース（番号キーでの移動は今まで通り）
-set $ws1 "1:web"
-set $ws2 "2:term"
-set $ws3 "3:files"
-set $ws4 "4:edit"
+set $ws1 "1"
+set $ws2 "2"
+set $ws3 "3"
+set $ws4 "4"
 set $ws5 "5"
 set $ws6 "6"
 set $ws7 "7"
@@ -170,22 +169,6 @@ bindsym $mod+Shift+0 move container to workspace number $ws10
 
 # assign applications to workspaces
 assign [class="(?i).*firefox.*"] number $ws1
-assign [class="(?i).*wezterm.*"] number $ws2
-assign [class="(?i)thunar"] number $ws3
-assign [class="(?i)geany"] number $ws4
-assign [class="(?i)mousepad"] number $ws4
-
-# scratchpad: 一時的に隠す／呼び出す
-# Mod+Shift+- で今のウィンドウを隠し、Mod+- で呼び出す
-bindsym $mod+Shift+minus move scratchpad
-bindsym $mod+minus scratchpad show
-
-# floatingルール: ダイアログやポップアップは浮かせる
-for_window [window_role="pop-up"] floating enable
-for_window [window_role="dialog"] floating enable
-for_window [window_type="dialog"] floating enable
-for_window [title="(?i)file.*(open|save)"] floating enable
-for_window [class="(?i)pavucontrol"] floating enable
 
 # reload the configuration file
 bindsym $mod+Shift+c reload
