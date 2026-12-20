@@ -399,3 +399,41 @@ sudo systemctl daemon-reload
 ```sh
 ./setup.sh --autologin
 ```
+---
+
+## niri（Wayland）のインストール
+
+i3 と並行して、スクロール型タイリング Wayland コンポジタ [niri](https://github.com/YaLTeR/niri) を試せます。設定は `home/hito/.config/niri/config.kdl` で管理しています。
+
+### 前提（UTM 側の設定）
+
+VM を止めた状態で、UTM のディスプレイ設定を **virtio-gpu-gl-pci** にし、**3D アクセラレーション**を有効にしてください。これがないとログイン画面から niri セッションが起動しません。
+
+### インストール
+
+Debian 13 には公式の niri パッケージがないため、サードパーティの Omakasui APT リポジトリを使います（個人リポジトリなので、使うかどうかは自己判断で）。
+
+```sh
+# Omakasui リポジトリのキーリングを入れる（trixie 用 .deb は https://packages.omakasui.org から）
+sudo apt install ./omakasui-archive-keyring_*_all.deb
+sudo apt update
+sudo apt install -y niri xwayland-satellite xwayland
+sudo apt install -y alacritty fuzzel waybar swaylock swayidle xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+```
+
+設定ファイルは `setup.sh --restore-only` でリンクされます。手動の場合は:
+
+```sh
+mkdir -p ~/.config/niri
+cp home/hito/.config/niri/config.kdl ~/.config/niri/
+niri validate
+```
+
+### 起動と注意点
+
+- ログイン画面の歯車アイコンから **niri** セッションを選んでログインします（GNOME と間違えないこと）。
+- Mod キーは Command（Super）。ただし `Command+H`（最小化）/ `Command+Q`（終了）/ `Command+O` は macOS 側に取られるため、ウィンドウを閉じるのは `Command+Shift+X`（i3 と同じ）、Overview は `Command+Shift+O` に変更済みです。左の列への移動は `Command+←` を使います。
+- マウスのスクロール向きは `mouse` ブロックの `natural-scroll` で調整済みです。
+- waybar は `spawn-at-startup` で起動します。systemd の `waybar.service` も有効だとバーが2本出るので、無効化してください: `systemctl --user disable --now waybar.service`
+- 日本語入力（fcitx5）は XDG autostart（`~/.config/autostart/org.fcitx.Fcitx5.desktop`）で起動します。
+- niri には i3-resurrect 相当のセッション保存・復元はありません。
