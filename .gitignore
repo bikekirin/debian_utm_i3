@@ -76,3 +76,9 @@ Thumbs.db
 # 7. スクリーンショット・作業用画像 (Screenshots & Temporary Images)
 # ------------------------------------------------------------------------------
 *_scrot.png
+
+# ------------------------------------------------------------------------------
+# 8. アプリが自動で書き換えるファイル (Auto-modified by apps)
+# ------------------------------------------------------------------------------
+home/hito/.config/Thunar/accels.scm
+home/hito/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml
