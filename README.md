@@ -434,6 +434,20 @@ niri validate
 - ログイン画面の歯車アイコンから **niri** セッションを選んでログインします（GNOME と間違えないこと）。
 - Mod キーは Command（Super）。ただし `Command+H`（最小化）/ `Command+Q`（終了）/ `Command+O` は macOS 側に取られるため、ウィンドウを閉じるのは `Command+Shift+X`（i3 と同じ）、Overview は `Command+Shift+O` に変更済みです。左の列への移動は `Command+←` を使います。
 - マウスのスクロール向きは `mouse` ブロックの `natural-scroll` で調整済みです。
-- waybar は `spawn-at-startup` で起動します。systemd の `waybar.service` も有効だとバーが2本出るので、無効化してください: `systemctl --user disable --now waybar.service`
+- waybar は `spawn-at-startup` で起動します。systemd の `waybar.service` も有効だとバーが2本出るので、mask してください（disable だけでは再び有効になることがあります）: `systemctl --user mask waybar.service`
+- waybar の設定は `home/hito/.config/waybar/` で管理しています（高さ 20）。
+
+### ショートカット（Mod = Command）
+
+| キー | 動作 |
+| :--- | :--- |
+| `Mod+T` | WezTerm 起動 |
+| `Mod+D` | fuzzel（アプリ起動） |
+| `Mod+B` | firefox-esr 起動 |
+| `Mod+Shift+X` | ウィンドウを閉じる |
+| `Mod+Shift+O` | Overview（全体表示） |
+| `Mod+H` / `Mod+J` / `Mod+K` / `Mod+L` | フォーカス移動（左/下/上/右） |
+| `Mod+Ctrl+H` / `Mod+Ctrl+L` | 列を左/右へ移動 |
+| `Mod+Shift+/` | ショートカット一覧表示 |
 - 日本語入力（fcitx5）は XDG autostart（`~/.config/autostart/org.fcitx.Fcitx5.desktop`）で起動します。
 - niri には i3-resurrect 相当のセッション保存・復元はありません。
