@@ -27,7 +27,7 @@ for arg in "$@"; do
   --with-wezterm  FlatpakとFlathub版WezTermもインストールします。
   --autologin     tty1で現在の一般ユーザーを自動ログインさせます。
   --with-lightdm  LightDMを入れ、ユーザー名表示・tty1自動ログイン無効化・startx無効化・portal/waybar設定を行います（--autologinとは併用不可）。
-  --restore-only  パッケージのインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。
+  --restore-only  パッケージのインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します（--with-weztermとは併用不可）。
   --copy          シンボリックリンクではなく実体コピーを行います（デフォルトはシンボリックリンク）。
   --symlink       ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。
   --skip-restore  設定ファイルのリンク・書き戻しをスキップします。
@@ -40,6 +40,18 @@ done
 
 if [ "$WITH_LIGHTDM" -eq 1 ] && [ "$WITH_AUTOLOGIN" -eq 1 ]; then
     echo "--with-lightdm と --autologin は併用できません。" >&2
+    exit 2
+fi
+
+if [ "$RESTORE_ONLY" -eq 1 ] && [ "$WITH_WEZTERM" -eq 1 ]; then
+    echo "--restore-only と --with-wezterm は併用できません。" >&2
+    echo "--restore-only はパッケージを入れないため、WezTermはインストールされません。" >&2
+    echo "再インストール時は ./setup.sh --with-wezterm --with-lightdm を実行してください。" >&2
+    exit 2
+fi
+
+if [ "$RESTORE_ONLY" -eq 1 ] && [ "$SKIP_RESTORE" -eq 1 ]; then
+    echo "--restore-only と --skip-restore は併用できません。" >&2
     exit 2
 fi
 
