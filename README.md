@@ -95,7 +95,7 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 | `--with-wezterm` | Flatpak と Flathub 版 WezTerm をインストールします。 |
 | `--autologin` | tty1 に現在の一般ユーザーで自動ログインします（`--with-autologin` と同義）。 |
 | `--with-lightdm` | LightDMを入れ、ユーザー名表示、tty1自動ログイン無効化、startx無効化、portal/waybar設定を行います（`--autologin` と併用不可）。 |
-| `--restore-only` | パッケージインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。 |
+| `--restore-only` | パッケージインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します（`--with-wezterm`・`--skip-restore` と併用不可。指定するとエラーで止まります）。 |
 | `--symlink` | ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。 |
 | `--copy` | シンボリックリンクではなく実体コピーを行います。 |
 | `--skip-restore` | 設定ファイルのリンク・書き戻しをスキップします。 |
@@ -116,6 +116,15 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 ```sh
 ./setup.sh --restore-only
 ```
+
+> [!WARNING]
+> `--restore-only` はパッケージを一切入れません。再インストール直後にこれだけを実行すると、i3もniriも無いためLightDMにdefault xsessionしか出ず、ログイン画面に戻ります。`--with-wezterm` を付けてもWezTermは入らないため、その組み合わせはエラーで止まるようにしています。
+>
+> 再インストール時の正しい順番は次のとおりです。まずフル実行で基本パッケージ・WezTerm・LightDMを入れ、次にniriを手動で追加します（niriの手順は下の「niri（Wayland）のインストール」）。
+>
+> ```sh
+> ./setup.sh --with-wezterm --with-lightdm
+> ```
 
 ---
 
@@ -406,9 +415,13 @@ sudo systemctl daemon-reload
 
 2026-12-27にUTMで確認した構成です。GNOME/gdm3を消し、LightDMでi3とniriを選んでログインします。
 
+再インストール時は、まずフル実行します（`--restore-only` だけではi3/niri/WezTermが入らず、default xsessionしか選べません）。
+
 ```sh
-./setup.sh --restore-only --with-lightdm
+./setup.sh --with-wezterm --with-lightdm
 ```
+
+そのあと下の手順でniriを追加してください。すでにパッケージが入っている環境でLightDM設定だけやり直す場合は `./setup.sh --restore-only --with-lightdm` でも構いません。
 
 `--with-lightdm` が行うこと:
 
@@ -449,11 +462,11 @@ VM を止めた状態で、UTM のディスプレイ設定を **virtio-gpu-gl-pc
 Debian 13 には公式の niri パッケージがないため、サードパーティの Omakasui APT リポジトリを使います（個人リポジトリなので、使うかどうかは自己判断で）。
 
 ```sh
-# Omakasui リポジトリのキーリングを入れる（trixie 用 .deb は https://packages.omakasui.org から）
-sudo apt install ./omakasui-archive-keyring_*_all.deb
+wget -qO /tmp/omakasui-archive-keyring.deb https://packages.omakasui.org/omakasui-archive-keyring/trixie.deb
+sudo dpkg -i /tmp/omakasui-archive-keyring.deb
 sudo apt update
-sudo apt install -y niri xwayland-satellite xwayland
-sudo apt install -y alacritty fuzzel waybar swaylock swayidle xdg-desktop-portal xdg-desktop-portal-gtk
+sudo apt install -y niri xwayland-satellite xwayland alacritty fuzzel waybar swaylock swayidle xdg-desktop-portal xdg-desktop-portal-gtk
+ls /usr/share/wayland-sessions
 ```
 
 設定ファイルは `setup.sh --restore-only` でリンクされます。手動の場合は:
