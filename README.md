@@ -94,6 +94,7 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 | :--- | :--- |
 | `--with-wezterm` | Flatpak と Flathub 版 WezTerm をインストールします。 |
 | `--autologin` | tty1 に現在の一般ユーザーで自動ログインします（`--with-autologin` と同義）。 |
+| `--with-lightdm` | LightDMを入れ、ユーザー名表示、tty1自動ログイン無効化、startx無効化、portal/waybar設定を行います（`--autologin` と併用不可）。 |
 | `--restore-only` | パッケージインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。 |
 | `--symlink` | ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。 |
 | `--copy` | シンボリックリンクではなく実体コピーを行います。 |
@@ -401,6 +402,40 @@ sudo systemctl daemon-reload
 ```
 ---
 
+## LightDM（i3 / niri セッション切り替え）
+
+2026-12-27にUTMで確認した構成です。GNOME/gdm3を消し、LightDMでi3とniriを選んでログインします。
+
+```sh
+./setup.sh --restore-only --with-lightdm
+```
+
+`--with-lightdm` が行うこと:
+
+- `lightdm lightdm-gtk-greeter accountsservice upower xdg-desktop-portal xdg-desktop-portal-gtk` をインストールし、accountsservice/upowerをmanualにします（autoremoveで消えないように）。
+- `/etc/lightdm/lightdm.conf.d/50-show-user.conf` に `greeter-hide-users=false` と `greeter-show-manual-login=false` を書き、ログイン画面にユーザー名（hito）を表示します。
+- tty1自動ログインの `/etc/systemd/system/getty@tty1.service.d/override.conf` があれば `override.conf.bak` に退避して無効化します（残っていると再起動で勝手にi3が立ち上がります）。
+- `~/.zprofile` / `~/.bash_profile` の `exec startx` をコメントアウトします（リポジトリ側もコメント済み。tty1自動ログインに戻す場合はコメントを外してください）。
+- `~/.config/xdg-desktop-portal/portals.conf`（`default=gtk`、リポジトリで管理）を配置します。
+- `systemctl --user mask waybar.service` でwaybarの二重起動を防ぎます（waybarはniriの `spawn-at-startup` で起動）。
+
+### GNOME / gdm3 の削除（手動）
+
+setup.shは自動では消しません。GNOMEが入っている場合は、LightDMが既定になっていることを確認してから、まずシミュレーションで消えるパッケージを確認してください。
+
+```sh
+cat /etc/X11/default-display-manager
+sudo apt-get -s purge --auto-remove gnome-session gdm3 gnome-shell gnome-control-center xdg-desktop-portal-gnome
+```
+
+問題なければ同じコマンドを `-s` なしで実行します。`xdg-desktop-portal-gnome` が残ると、GNOME削除後にportalがタイムアウトしてwaybarが出なくなることがあります。その場合は上記のとおり削除し、`portals.conf` の `default=gtk` を確認して再起動してください。
+
+### 戻し方
+
+tty1自動ログイン＋startxに戻す場合は、`override.conf.bak` を `override.conf` に戻し、`~/.zprofile` の `exec startx` のコメントを外して再起動します。
+
+---
+
 ## niri（Wayland）のインストール
 
 i3 と並行して、スクロール型タイリング Wayland コンポジタ [niri](https://github.com/YaLTeR/niri) を試せます。設定は `home/hito/.config/niri/config.kdl` で管理しています。
@@ -418,7 +453,7 @@ Debian 13 には公式の niri パッケージがないため、サードパー�
 sudo apt install ./omakasui-archive-keyring_*_all.deb
 sudo apt update
 sudo apt install -y niri xwayland-satellite xwayland
-sudo apt install -y alacritty fuzzel waybar swaylock swayidle xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+sudo apt install -y alacritty fuzzel waybar swaylock swayidle xdg-desktop-portal xdg-desktop-portal-gtk
 ```
 
 設定ファイルは `setup.sh --restore-only` でリンクされます。手動の場合は:
@@ -431,7 +466,7 @@ niri validate
 
 ### 起動と注意点
 
-- ログイン画面の歯車アイコンから **niri** セッションを選んでログインします（GNOME と間違えないこと）。
+- LightDMのログイン画面で **niri** セッションを選んでログインします。ユーザー名（hito）は表示されます。
 - Mod キーは Command（Super）。ただし `Command+H`（最小化）/ `Command+Q`（終了）/ `Command+O` は macOS 側に取られるため、ウィンドウを閉じるのは `Command+Shift+X`（i3 と同じ）、Overview は `Command+Shift+O` に変更済みです。左の列への移動は `Command+←` を使います。
 - マウスのスクロール向きは `mouse` ブロックの `natural-scroll` で調整済みです。
 - waybar は `spawn-at-startup` で起動します。systemd の `waybar.service` も有効だとバーが2本出るので、mask してください（disable だけでは再び有効になることがあります）: `systemctl --user mask waybar.service`
