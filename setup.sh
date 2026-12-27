@@ -7,12 +7,14 @@ WITH_WEZTERM=0
 RESTORE_ONLY=0
 SKIP_RESTORE=0
 WITH_AUTOLOGIN=0
+WITH_LIGHTDM=0
 USE_SYMLINK=1 # デフォルトで双方向シンボリックリンクを使用
 
 for arg in "$@"; do
     case "$arg" in
         --with-wezterm) WITH_WEZTERM=1 ;;
         --autologin|--with-autologin) WITH_AUTOLOGIN=1 ;;
+        --with-lightdm) WITH_LIGHTDM=1 ;;
         --restore-only|--restore) RESTORE_ONLY=1 ;;
         --skip-restore) SKIP_RESTORE=1 ;;
         --copy) USE_SYMLINK=0 ;;
@@ -24,6 +26,7 @@ for arg in "$@"; do
 一般ユーザーで実行してください。Debian 13 ARM64向けです。
   --with-wezterm  FlatpakとFlathub版WezTermもインストールします。
   --autologin     tty1で現在の一般ユーザーを自動ログインさせます。
+  --with-lightdm  LightDMを入れ、ユーザー名表示・tty1自動ログイン無効化・startx無効化・portal/waybar設定を行います（--autologinとは併用不可）。
   --restore-only  パッケージのインストールをスキップし、設定ファイルのリンク（リカバリー）のみ実行します。
   --copy          シンボリックリンクではなく実体コピーを行います（デフォルトはシンボリックリンク）。
   --symlink       ホームディレクトリとリポジトリファイルを双方向シンボリックリンクで接続します（デフォルト）。
@@ -34,6 +37,11 @@ EOF
         *) echo "不明なオプション: $arg" >&2; exit 2 ;;
     esac
 done
+
+if [ "$WITH_LIGHTDM" -eq 1 ] && [ "$WITH_AUTOLOGIN" -eq 1 ]; then
+    echo "--with-lightdm と --autologin は併用できません。" >&2
+    exit 2
+fi
 
 if [ "$(id -u)" -eq 0 ]; then
     echo "rootではなく、普段ログインする一般ユーザーで実行してください。" >&2
@@ -159,11 +167,42 @@ EOF
     echo "  tty1で $USER を自動ログインするよう設定しました。再起動後に適用されます。"
 }
 
+configure_lightdm() {
+    echo "LightDMを設定します..."
+    sudo apt-get install -y lightdm lightdm-gtk-greeter accountsservice upower xdg-desktop-portal xdg-desktop-portal-gtk
+    sudo apt-mark manual accountsservice upower
+    sudo mkdir -p /etc/lightdm/lightdm.conf.d
+    printf '[Seat:*]\ngreeter-hide-users=false\ngreeter-show-manual-login=false\n' | sudo tee /etc/lightdm/lightdm.conf.d/50-show-user.conf >/dev/null
+    override_file="/etc/systemd/system/getty@tty1.service.d/override.conf"
+    if [ -f "$override_file" ]; then
+        sudo mv "$override_file" "$override_file.bak"
+        sudo systemctl daemon-reload
+        echo "  tty1自動ログインを無効化しました（override.conf.bakに退避）。"
+    fi
+    for profile in "$HOME/.zprofile" "$HOME/.bash_profile"; do
+        if [ -f "$profile" ] && [ ! -L "$profile" ]; then
+            cp -n "$profile" "$profile.bak" 2>/dev/null || true
+            sed -i 's/^    exec startx/    # exec startx/' "$profile"
+        fi
+    done
+    portal_conf="$HOME/.config/xdg-desktop-portal/portals.conf"
+    if [ ! -e "$portal_conf" ] && [ ! -L "$portal_conf" ]; then
+        mkdir -p "$(dirname "$portal_conf")"
+        printf '[preferred]\ndefault=gtk\n' > "$portal_conf"
+    fi
+    systemctl --user mask waybar.service 2>/dev/null || echo "  注意: waybar.serviceをmaskできませんでした。ログイン後に systemctl --user mask waybar.service を実行してください。"
+    echo "  LightDM設定が完了しました。再起動後、ユーザー名が表示され、i3/niriを選んでログインできます。"
+    echo "  注意: GNOME/gdm3/xdg-desktop-portal-gnomeは自動では消しません。残っている場合はREADMEの手順で確認してから削除してください。"
+}
+
 # --restore-only が指定された場合はリンク/書き戻しのみ実行
 if [ "$RESTORE_ONLY" -eq 1 ]; then
     restore_dotfiles
     if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
         configure_autologin
+    fi
+    if [ "$WITH_LIGHTDM" -eq 1 ]; then
+        configure_lightdm
     fi
     echo ""
     echo "リカバリー処理が完了しました。"
@@ -225,6 +264,10 @@ fi
 # 設定ファイル (dotfiles) のリンク/書き戻し
 if [ "$SKIP_RESTORE" -eq 0 ]; then
     restore_dotfiles
+fi
+
+if [ "$WITH_LIGHTDM" -eq 1 ]; then
+    configure_lightdm
 fi
 
 # フォールバック: .xinitrc が存在しない場合のみ生成
@@ -318,7 +361,7 @@ cat <<'EOF'
 セットアップ & 双方向リンクが完了しました。
 
 次の手順:
-  1. いったんログアウトし、再ログインしてください（tty1 ログインで startx / i3 が自動起動します）。
+  1. いったんログアウトし、再ログインしてください（--with-lightdm 指定時はLightDMでi3/niriを選んでログインします）。
   2. ターミナル（WezTerm）の起動:
        Mod + Return （i3 標準キーバインド）
   3. Neovim の初回起動:
