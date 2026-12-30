@@ -1,6 +1,6 @@
 # Debian 13 ARM64 + i3 + WezTerm + Neovim + Zsh 環境構築 & リカバリーガイド
 
-Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンドウマネージャ、WezTerm、Neovim、Zsh、日本語入力環境、および dotfiles（設定ファイル）のセットアップとリカバリーガイドです。
+Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 / IceWM ウィンドウマネージャ、WezTerm、Neovim、Zsh、日本語入力環境、および dotfiles（設定ファイル）のセットアップとリカバリーガイドです。
 
 > [!NOTE]
 > このガイドにおける `Mod` キーは i3 の修飾キー（通常は `Super` / `Windows` / `Command` キー）を指します。
@@ -14,6 +14,9 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
   - `Mod + Return` でターミナル（WezTerm）を即座に起動。
   - ワークスペース自動割り当て & ログイン時自動起動（WS1: `firefox-esr`, WS2: `wezterm`, WS3: `thunar`）。
   - UTM 仮想環境用の自然スクロール（Natural Scrolling）自動適用。
+- **ウィンドウマネージャ (IceWM)**:
+  - `setup.sh` のフル実行で `icewm` パッケージをインストールし、LightDMのログイン画面で i3 / IceWM / niri を選べます。
+  - 設定は `home/hito/.icewm/startup` で管理し、`~/.icewm/startup` へリンク配置します。起動時にQEMU仮想マウス／タブレットへ自然スクロールを適用します（`xinput` は基本パッケージに含まれます）。
 - **ターミナル (WezTerm)**:
   - Flatpak 版 ARM64 を採用し、タイトルバーなし（`RESIZE`）、背景透過（`0.85`）の洗練された外観。
   - タブバーの Powerline 風矢印装飾、アクティブタブ強調。
@@ -55,6 +58,7 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 ウィンド
 | `~/.xsession` | `home/hito/.xsession` | X セッション起動スクリプト（i3 起動・自然スクロール） |
 | `~/.xinitrc` | `home/hito/.xinitrc` | `startx` 起動スクリプト |
 | `~/.gitconfig` | `home/hito/.gitconfig` | Git 共通設定 |
+| `~/.icewm/startup` | `home/hito/.icewm/startup` | IceWM 起動時設定（QEMU仮想マウスの自然スクロール） |
 | `~/.config/i3/config` | `home/hito/.config/i3/config` | i3 設定（WezTerm起動、WS自動割り当て・自動起動） |
 | `~/.config/wezterm/wezterm.lua` | `home/hito/.config/wezterm/wezterm.lua` | WezTerm メイン設定（外観・透過・タブバー装飾等） |
 | `~/.config/wezterm/keybinds.lua` | `home/hito/.config/wezterm/keybinds.lua` | WezTerm キーバインド・キーテーブル（LEADER・ペイン・コピー等） |
@@ -118,7 +122,7 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 ```
 
 > [!WARNING]
-> `--restore-only` はパッケージを一切入れません。再インストール直後にこれだけを実行すると、i3もniriも無いためLightDMにdefault xsessionしか出ず、ログイン画面に戻ります。`--with-wezterm` を付けてもWezTermは入らないため、その組み合わせはエラーで止まるようにしています。
+> `--restore-only` はパッケージを一切入れません。再インストール直後にこれだけを実行すると、i3もIceWMもniriも無いためLightDMにdefault xsessionしか出ず、ログイン画面に戻ります。`--with-wezterm` を付けてもWezTermは入らないため、その組み合わせはエラーで止まるようにしています。
 >
 > 再インストール時の正しい順番は次のとおりです。まずフル実行で基本パッケージ・WezTerm・LightDMを入れ、次にniriを手動で追加します（niriの手順は下の「niri（Wayland）のインストール」）。
 >
@@ -276,6 +280,13 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 | `Mod + h` / `j` / `k` / `l` | ウィンドウフォーカス移動 |
 | `Mod + Shift + e` | i3wm のログアウト |
 
+### 3.5 IceWM ウィンドウマネージャ
+
+設定ファイル:
+- `~/.icewm/startup`（実体は `home/hito/.icewm/startup`）
+
+`setup.sh` のフル実行で `icewm` をインストールし、設定ファイルのリンク配置で `~/.icewm/startup` を置いて実行権限（755）を付けます。LightDM使用時はログイン画面で **IceWM** セッションを選んでください。`startup` ではQEMU仮想マウス／タブレットの自然スクロールを有効化します。
+
 ---
 
 ## 4. 手動セットアップ手順
@@ -286,7 +297,7 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 ```sh
 sudo apt update
 sudo apt install -y \
-  xorg xinit i3 i3status dmenu dex xss-lock i3lock \
+  xorg xinit i3 i3status dmenu dex xss-lock i3lock icewm \
   network-manager-applet pulseaudio-utils psmisc xterm firefox-esr \
   thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting \
   git curl ripgrep xinput im-config \
@@ -343,6 +354,8 @@ ln -sf "$REPO_DIR/.bash_profile" ~/.bash_profile
 ln -sf "$REPO_DIR/.xsession" ~/.xsession
 ln -sf "$REPO_DIR/.xinitrc" ~/.xinitrc
 ln -sf "$REPO_DIR/.gitconfig" ~/.gitconfig
+mkdir -p ~/.icewm
+ln -sf "$REPO_DIR/.icewm/startup" ~/.icewm/startup
 
 # .config 配下のディレクトリ作成とリンク
 mkdir -p ~/.config/i3 ~/.config/wezterm ~/.config/nvim ~/.config/fcitx5/conf ~/.config/Thunar ~/.config/xfce4/xfconf/xfce-perchannel-xml
@@ -363,7 +376,7 @@ ln -sf "$REPO_DIR/.config/user-dirs.dirs" ~/.config/user-dirs.dirs
 ln -sf "$REPO_DIR/.config/user-dirs.locale" ~/.config/user-dirs.locale
 
 # 実行権限の確認
-chmod 755 "$REPO_DIR/.xsession"
+chmod 755 "$REPO_DIR/.xsession" "$REPO_DIR/.icewm/startup"
 ```
 
 ### 4.7 CLI ツールのインストール (GitHub Copilot CLI / Antigravity CLI)
@@ -411,11 +424,11 @@ sudo systemctl daemon-reload
 ```
 ---
 
-## LightDM（i3 / niri セッション切り替え）
+## LightDM（i3 / IceWM / niri セッション切り替え）
 
-2026-12-27にUTMで確認した構成です。GNOME/gdm3を消し、LightDMでi3とniriを選んでログインします。
+2026-12-27にUTMで確認した構成です。GNOME/gdm3を消し、LightDMでi3とIceWMとniriを選んでログインします。
 
-再インストール時は、まずフル実行します（`--restore-only` だけではi3/niri/WezTermが入らず、default xsessionしか選べません）。
+再インストール時は、まずフル実行します（`--restore-only` だけではi3/IceWM/niri/WezTermが入らず、default xsessionしか選べません）。
 
 ```sh
 ./setup.sh --with-wezterm --with-lightdm
