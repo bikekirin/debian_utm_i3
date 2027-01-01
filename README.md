@@ -37,6 +37,9 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 / IceWM ウ�
   - ログイン後は `~/.zprofile` の設定により、X と i3wm を自動起動できます。
 - **日本語入力 (Fcitx5 + Mozc)**:
   - `Ctrl + Space` または `全角/半角` キーで即座に切り替え可能。
+- **ホームの標準フォルダ名 (xdg-user-dirs)**:
+  - `setup.sh` のフル実行で `xdg-user-dirs` をインストールし、`LANG=C xdg-user-dirs-update --force` で `Desktop` / `Downloads` / `Documents` など英語名のフォルダを作成します。設定は `home/hito/.config/user-dirs.dirs`（英語名）と `user-dirs.locale`（`en_US`）で管理します。
+  - 既存の日本語フォルダ（`ダウンロード` など）は移動・削除されません。中身が必要な場合は英語フォルダへ手動で移してください。
 
 ---
 
@@ -68,7 +71,7 @@ Debian 13 (Trixie) ARM64（UTM / Apple Silicon 等）向けの、i3 / IceWM ウ�
 | `~/.config/Thunar/` | `home/hito/.config/Thunar/` | ファイルマネージャ Thunar 設定（ショートカット等） |
 | `~/.config/xfce4/` | `home/hito/.config/xfce4/` | Thunar 挙動設定 |
 | `~/.config/mimeapps.list` | `home/hito/.config/mimeapps.list` | デフォルトアプリ関連付け |
-| `~/.config/user-dirs.*` | `home/hito/.config/user-dirs.*` | XDG ユーザーディレクトリ定義 |
+| `~/.config/user-dirs.*` | `home/hito/.config/user-dirs.*` | XDG ユーザーディレクトリ定義（英語フォルダ名） |
 
 ---
 
@@ -302,8 +305,15 @@ sudo apt install -y \
   thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting \
   git curl ripgrep xinput im-config \
   fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 \
-  fonts-noto-cjk flatpak
+  fonts-noto-cjk xdg-user-dirs flatpak
 ```
+
+ホームの標準フォルダ名を英語にする場合（`setup.sh` のフル実行では自動で行われます）：
+```sh
+LANG=C xdg-user-dirs-update --force
+ls ~/Desktop ~/Downloads ~/Documents
+```
+既存の日本語フォルダは移動・削除されないため、中身は必要に応じて英語フォルダへ手動で移してください。
 
 ### 4.2 デフォルトシェルを Zsh に変更
 ```sh
