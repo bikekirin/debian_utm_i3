@@ -251,7 +251,7 @@ if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
     configure_autologin
 fi
 
-PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock icewm network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk pipx xdotool x11-utils"
+PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock icewm network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk pipx xdotool x11-utils xdg-user-dirs"
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     PACKAGES="$PACKAGES flatpak"
 fi
@@ -262,6 +262,18 @@ sudo apt-get update
 # shellcheck disable=SC2086
 sudo apt-get install -y $PACKAGES
 pipx install i3-resurrect || pipx upgrade i3-resurrect
+
+# ホームの標準フォルダ名を英語にする（Desktop/Downloads等）。
+# 既存の日本語フォルダは移動・削除されないため、中身は必要に応じて手動で移すこと。
+# リンク配置済みの場合は、リンク先のリポジトリ内ファイルを書き換えないよう
+# リンクだけ外してから実行する（通常はこの後のrestore_dotfilesでリンクが張り直される）。
+echo "ホームの標準フォルダ名を英語にします..."
+for user_dirs_file in "$HOME/.config/user-dirs.dirs" "$HOME/.config/user-dirs.locale"; do
+    if [ -L "$user_dirs_file" ]; then
+        rm "$user_dirs_file"
+    fi
+done
+LANG=C xdg-user-dirs-update --force
 
 # デフォルトシェルを Zsh に変更
 if command -v zsh >/dev/null 2>&1; then
