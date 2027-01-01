@@ -14,6 +14,11 @@ sudo apt update
 sudo apt install git
 git clone https://github.com/bikekirin/debian_utm_i3
 ```
+再インストール時は、まずフル実行します（`--restore-only` だけではi3/IceWM/niri/WezTermが入らず、default xsessionしか選べません）。
+```sh
+chmod +x setup.sh
+./setup.sh --with-wezterm --with-lightdm
+```
 
 cloneできたら、[1. まとめてセットアップ & 双方向リンク（推奨）](#1-まとめてセットアップ--双方向リンク推奨)へ進んでください。
 
