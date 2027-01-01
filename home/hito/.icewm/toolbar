@@ -1,0 +1,7 @@
+prog "Firefox" firefox-esr firefox-esr
+prog "WezTerm" utilities-terminal wezterm
+prog "Geany" geany geany
+prog "PCManFM" system-file-manager pcmanfm
+
+
+
