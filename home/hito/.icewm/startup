@@ -8,3 +8,4 @@ pcmanfm &
 geany &
 sleep 5 && wmctrl -r "Mozilla Firefox" -t 0 &
 sleep 6 && wmctrl -s 0 &
+conky -d &
