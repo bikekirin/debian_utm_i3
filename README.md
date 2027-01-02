@@ -58,7 +58,7 @@ cloneできたら、[1. まとめてセットアップ & 双方向リンク（�
   - UTM 仮想環境用の自然スクロール（Natural Scrolling）自動適用。
 - **ウィンドウマネージャ (IceWM)**:
   - `setup.sh` のフル実行で `icewm` パッケージをインストールし、LightDMのログイン画面で i3 / IceWM / niri を選べます。
-  - 設定は `home/hito/.icewm/startup` で管理し、`~/.icewm/startup` へリンク配置します。起動時にQEMU仮想マウス／タブレットへ自然スクロールを適用します（`xinput` は基本パッケージに含まれます）。
+  - 設定は `home/hito/.icewm/startup` で管理し、`~/.icewm/startup` へリンク配置します。起動時にQEMU仮想マウス／タブレットへ自然スクロールを適用し、`firefox-esr` / `wezterm` / `xfce4-terminal` / `pcmanfm` / `geany` / Conkyを自動起動します（Firefoxのワークスペース移動に `wmctrl`、Conkyに `conky-all` と絵文字フォント `fonts-noto-color-emoji` を使います。これらは `setup.sh` のフル実行で基本パッケージとしてインストールされます）。
 - **ターミナル (WezTerm)**:
   - Flatpak 版 ARM64 を採用し、タイトルバーなし（`RESIZE`）、背景透過（`0.85`）の洗練された外観。
   - タブバーの Powerline 風矢印装飾、アクティブタブ強調。
@@ -103,7 +103,8 @@ cloneできたら、[1. まとめてセットアップ & 双方向リンク（�
 | `~/.xsession` | `home/hito/.xsession` | X セッション起動スクリプト（i3 起動・自然スクロール） |
 | `~/.xinitrc` | `home/hito/.xinitrc` | `startx` 起動スクリプト |
 | `~/.gitconfig` | `home/hito/.gitconfig` | Git 共通設定 |
-| `~/.icewm/startup` | `home/hito/.icewm/startup` | IceWM 起動時設定（QEMU仮想マウスの自然スクロール） |
+| `~/.icewm/startup` | `home/hito/.icewm/startup` | IceWM 起動時設定（QEMU仮想マウスの自然スクロール、アプリとConkyの自動起動） |
+| `~/.config/conky/` | `home/hito/.config/conky/` | Conky 設定（アナログ時計・英語カレンダー・伊丹の天気） |
 | `~/.config/i3/config` | `home/hito/.config/i3/config` | i3 設定（WezTerm起動、WS自動割り当て・自動起動） |
 | `~/.config/wezterm/wezterm.lua` | `home/hito/.config/wezterm/wezterm.lua` | WezTerm メイン設定（外観・透過・タブバー装飾等） |
 | `~/.config/wezterm/keybinds.lua` | `home/hito/.config/wezterm/keybinds.lua` | WezTerm キーバインド・キーテーブル（LEADER・ペイン・コピー等） |
@@ -330,7 +331,7 @@ tty1 の自動ログインも有効にする場合は、次のようにオプシ
 設定ファイル:
 - `~/.icewm/startup`（実体は `home/hito/.icewm/startup`）
 
-`setup.sh` のフル実行で `icewm` をインストールし、設定ファイルのリンク配置で `~/.icewm/startup` を置いて実行権限（755）を付けます。LightDM使用時はログイン画面で **IceWM** セッションを選んでください。`startup` ではQEMU仮想マウス／タブレットの自然スクロールを有効化します。
+`setup.sh` のフル実行で `icewm` をインストールし、設定ファイルのリンク配置で `~/.icewm/startup` を置いて実行権限（755）を付けます。LightDM使用時はログイン画面で **IceWM** セッションを選んでください。`startup` ではQEMU仮想マウス／タブレットの自然スクロールを有効化し、`firefox-esr` / `wezterm` / `xfce4-terminal` / `pcmanfm` / `geany` / Conkyを自動起動します。自動起動に必要な `xfce4-terminal` / `pcmanfm` / `geany` / `wmctrl` / `conky-all` / `fonts-noto-color-emoji` は、`setup.sh` のフル実行で基本パッケージとしてインストールされます（`--restore-only` では入りません）。
 
 ---
 
@@ -347,7 +348,8 @@ sudo apt install -y \
   thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting \
   git curl ripgrep xinput im-config \
   fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 \
-  fonts-noto-cjk xdg-user-dirs flatpak
+  fonts-noto-cjk fonts-noto-color-emoji xdg-user-dirs \
+  conky-all xfce4-terminal pcmanfm geany wmctrl flatpak
 ```
 
 ホームの標準フォルダ名を英語にする場合（`setup.sh` のフル実行では自動で行われます）：
