@@ -251,7 +251,7 @@ if [ "$WITH_AUTOLOGIN" -eq 1 ]; then
     configure_autologin
 fi
 
-PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock icewm network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk pipx xdotool x11-utils xdg-user-dirs"
+PACKAGES="xorg xinit i3 i3status dmenu dex xss-lock i3lock icewm network-manager-applet pulseaudio-utils psmisc xterm firefox-esr thunar neovim zsh zsh-autosuggestions zsh-syntax-highlighting git curl ripgrep xinput im-config fcitx5-mozc fcitx5-frontend-gtk3 fcitx5-frontend-qt5 fonts-noto-cjk fonts-noto-color-emoji pipx xdotool x11-utils xdg-user-dirs conky-all xfce4-terminal pcmanfm geany wmctrl"
 if [ "$WITH_WEZTERM" -eq 1 ]; then
     PACKAGES="$PACKAGES flatpak"
 fi
